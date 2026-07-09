@@ -10,6 +10,8 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
@@ -82,13 +84,19 @@ export default function ProfileScreen() {
   };
 
   return (
-    <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+    >
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ScrollView 
+        style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: insets.bottom + 40 }
         ]}
+        keyboardShouldPersistTaps="handled"
       >
         
         {/* Header */}
@@ -260,7 +268,7 @@ export default function ProfileScreen() {
         )}
 
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
