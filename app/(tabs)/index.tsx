@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Header } from '@/components/Header';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function ExploreScreen() {
   const { profile } = useAuthStore();
@@ -134,6 +135,15 @@ export default function ExploreScreen() {
         ))}
 
       </ScrollView>
+
+      {/* FAB - Create Hunt */}
+      <TouchableOpacity
+        style={[styles.fab, { bottom: insets.bottom + 80 }]}
+        onPress={() => router.push('/contest/create')}
+        activeOpacity={0.85}
+      >
+        <Ionicons name="add" size={28} color="#FFFFFF" />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -141,6 +151,21 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FF6B35',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#FF6B35',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 6,
   },
   bgDark: {
     backgroundColor: '#0F0F0F',
