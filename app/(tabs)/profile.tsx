@@ -119,39 +119,54 @@ export default function ProfileScreen() {
         <View style={[styles.profileCard, isDark ? styles.cardDark : styles.cardLight]}>
           
           {/* Avatar Section */}
-          <View style={styles.avatarContainer}>
-            <View style={styles.avatarBig}>
-              <Text style={styles.avatarBigText}>{selectedAvatar}</Text>
-            </View>
-            {isEditing && (
-              <Text style={[styles.avatarTip, isDark ? styles.textMutedDark : styles.textMutedLight]}>
-                Tap below to choose a different avatar
-              </Text>
+          <View style={styles.avatarSection}>
+            {isEditing ? (
+              <View style={styles.horizontalSelectorContainer}>
+                <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack, { textAlign: 'center', marginBottom: 12 }]}>
+                  Swipe & Select Your Explorer Avatar
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.avatarScrollContent}
+                  style={styles.avatarScrollView}
+                >
+                  {PREDEFINED_AVATARS.map((avatar) => {
+                    const isSelected = selectedAvatar === avatar;
+                    return (
+                      <TouchableOpacity
+                        key={avatar}
+                        style={[
+                          styles.avatarCircle,
+                          isSelected ? styles.avatarCircleSelected : styles.avatarCircleUnselected,
+                          isSelected 
+                            ? {} 
+                            : (isDark ? styles.circleDark : styles.circleLight)
+                        ]}
+                        onPress={() => setSelectedAvatar(avatar)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={isSelected ? styles.avatarEmojiSelected : styles.avatarEmojiUnselected}>
+                          {avatar}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : (
+              /* VIEW MODE AVATAR */
+              <View style={styles.avatarContainer}>
+                <View style={styles.avatarBig}>
+                  <Text style={styles.avatarBigText}>{selectedAvatar}</Text>
+                </View>
+              </View>
             )}
           </View>
 
           {isEditing ? (
             /* EDITING MODE FORM */
             <View style={styles.form}>
-              
-              {/* Predefined Avatar Selector */}
-              <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack]}>
-                Select Avatar Emoji
-              </Text>
-              <View style={styles.avatarSelector}>
-                {PREDEFINED_AVATARS.map((avatar) => (
-                  <TouchableOpacity
-                    key={avatar}
-                    style={[
-                      styles.avatarOption,
-                      selectedAvatar === avatar && styles.avatarOptionSelected
-                    ]}
-                    onPress={() => setSelectedAvatar(avatar)}
-                  >
-                    <Text style={styles.avatarOptionText}>{avatar}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
 
               {/* Display Name Input */}
               <View style={styles.inputGroup}>
@@ -317,9 +332,13 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 2,
   },
+  avatarSection: {
+    width: '100%',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
   avatarContainer: {
     alignItems: 'center',
-    marginBottom: 16,
   },
   avatarBig: {
     width: 100,
@@ -334,9 +353,51 @@ const styles = StyleSheet.create({
   avatarBigText: {
     fontSize: 54,
   },
-  avatarTip: {
-    fontSize: 12,
-    marginTop: 8,
+  horizontalSelectorContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  avatarScrollView: {
+    width: '100%',
+    height: 100,
+  },
+  avatarScrollContent: {
+    alignItems: 'center',
+    paddingHorizontal: 10,
+  },
+  avatarCircle: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: 8,
+  },
+  avatarCircleSelected: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 3,
+    borderColor: '#FF6B35',
+    backgroundColor: '#FF6B351F',
+  },
+  avatarCircleUnselected: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    borderWidth: 1,
+    opacity: 0.6,
+  },
+  circleDark: {
+    borderColor: '#333333',
+    backgroundColor: '#1E1E1E',
+  },
+  circleLight: {
+    borderColor: '#E5E5E5',
+    backgroundColor: '#FAFAF8',
+  },
+  avatarEmojiSelected: {
+    fontSize: 40,
+  },
+  avatarEmojiUnselected: {
+    fontSize: 24,
   },
   profileDetails: {
     alignItems: 'center',
@@ -377,32 +438,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
     marginBottom: 8,
-  },
-  avatarSelector: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    marginBottom: 20,
-    maxHeight: 120,
-    backgroundColor: '#00000010',
-    padding: 8,
-    borderRadius: 12,
-  },
-  avatarOption: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: 4,
-    borderRadius: 20,
-  },
-  avatarOptionSelected: {
-    backgroundColor: '#FF6B353A',
-    borderWidth: 1,
-    borderColor: '#FF6B35',
-  },
-  avatarOptionText: {
-    fontSize: 24,
   },
   inputGroup: {
     marginBottom: 16,
