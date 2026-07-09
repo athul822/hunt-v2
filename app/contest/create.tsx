@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
@@ -20,6 +21,8 @@ import { StepLocation } from '@/components/contest/StepLocation';
 import { StepClue } from '@/components/contest/StepClue';
 import { StepReview } from '@/components/contest/StepReview';
 import { ContestFormData } from '@/types/contest';
+import { useAuthStore } from '@/stores/authStore';
+import { createContest } from '@/lib/contests';
 
 const STEPS = [
   { key: 'basics', label: 'Basics', emoji: '📋' },
@@ -34,6 +37,8 @@ export default function CreateContestScreen() {
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
   const [currentStep, setCurrentStep] = useState(0);
+  const { user } = useAuthStore();
+  const [submitting, setSubmitting] = useState(false);
 
   const {
     control,
@@ -174,14 +179,29 @@ export default function CreateContestScreen() {
     }
   };
 
-  const onSubmit = (data: ContestFormData) => {
-    // TODO: Wire up to Supabase later
-    console.log('Contest data:', data);
-    Alert.alert(
-      '🎉 Hunt Created!',
-      `"${data.name}" is now live and ready for explorers to discover!`,
-      [{ text: 'Awesome!', onPress: () => router.back() }]
-    );
+  const onSubmit = async (data: ContestFormData) => {
+    if (!user) {
+      Alert.alert('Authentication Error', 'You must be logged in to publish a hunt.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await createContest(data, user.id);
+      Alert.alert(
+        '🎉 Hunt Created!',
+        `"${data.name}" is now live and ready for explorers to discover!`,
+        [{ text: 'Awesome!', onPress: () => router.replace('/(tabs)') }]
+      );
+    } catch (err: any) {
+      console.error('Error publishing contest:', err);
+      Alert.alert(
+        'Failed to Publish Hunt',
+        err.message || 'An unexpected error occurred while saving the contest. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const renderStepContent = () => {
@@ -334,6 +354,13 @@ export default function CreateContestScreen() {
           {!isLastStep && <Ionicons name="chevron-forward" size={18} color="#FFF" />}
         </TouchableOpacity>
       </View>
+
+      {submitting && (
+        <View style={styles.submittingOverlay}>
+          <ActivityIndicator size="large" color="#FF6B35" />
+          <Text style={styles.submittingText}>Uploading photos and publishing hunt...</Text>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -499,4 +526,21 @@ const styles = StyleSheet.create({
   },
   textWhite: { color: '#FFFFFF' },
   textBlack: { color: '#1A1A1A' },
+  submittingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 9999,
+  },
+  submittingText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+    marginTop: 16,
+  },
 });

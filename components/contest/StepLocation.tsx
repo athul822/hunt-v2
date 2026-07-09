@@ -202,10 +202,12 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
         mediaTypes: ['images'],
         allowsEditing: true,
         quality: 0.8,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         setValue('treasurePhotoUri', result.assets[0].uri);
+        setValue('treasurePhotoBase64', result.assets[0].base64 || undefined);
       }
     } catch (err) {
       console.log('Camera error:', err);

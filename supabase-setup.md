@@ -81,3 +81,54 @@ Expand the Email provider.
 Toggle Confirm email to OFF (disabled).
 Click Save.
 Now, when users register in your app, they will be signed in immediately without needing to verify their email address.
+
+Step 5: Create the Contests Table & Storage Bucket
+1. Open the SQL Editor in Supabase, create a new query, and run the following script to set up the contests table and enable RLS:
+
+```sql
+-- 1. Create the contests table
+create table public.contests (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 3 and 50),
+  description text,
+  creator_id uuid references public.profiles(id) on delete cascade not null,
+  latitude double precision not null,
+  longitude double precision not null,
+  search_latitude double precision not null,
+  search_longitude double precision not null,
+  radius int default 500 check (radius between 100 and 2000),
+  treasure_photo_url text not null,
+  clue text not null,
+  validation_type text default 'code' check (validation_type in ('code', 'ar')),
+  secret_code text,
+  ar_anchor_image_url text,
+  ar_text text,
+  ar_verified boolean default false,
+  difficulty text default 'medium' check (difficulty in ('easy', 'medium', 'hard')),
+  status text default 'active' check (status in ('draft', 'active', 'completed', 'cancelled')),
+  max_participants int default 10 check (max_participants between 2 and 100),
+  expires_at timestamptz default (now() + interval '24 hours'),
+  created_at timestamptz default now()
+);
+
+-- 2. Enable Row Level Security (RLS)
+alter table public.contests enable row level security;
+
+-- 3. Create RLS Policies
+-- Allow public read access to active contests
+create policy "Allow public read access to active contests"
+  on public.contests for select
+  using (status = 'active');
+
+-- Allow users to insert their own contests
+create policy "Allow users to insert their own contests"
+  on public.contests for insert
+  with check (auth.uid() = creator_id);
+
+-- Allow users to update only their own contests
+create policy "Allow creators to update own contests"
+  on public.contests for update
+  using (auth.uid() = creator_id);
+```
+
+2. (Optional) Supabase Storage is **NOT** required for now. Image uploads (Treasure photos & Target photos) are processed via the free image hosting API (`freeimage.host`) during the testing phase, so you do not need to configure any Supabase Storage buckets or policies.

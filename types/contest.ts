@@ -7,9 +7,11 @@ export interface ContestFormData {
   secretCode?: string;
   secretCodeConfirm?: string;
   arAnchorImageUri?: string;
+  arAnchorImageBase64?: string;
   arText?: string;
   arVerified?: boolean;
   treasurePhotoUri?: string;
+  treasurePhotoBase64?: string;
   latitude?: number; // Physical treasure spot (user current location)
   longitude?: number;
   searchLatitude?: number; // Center of the search circle

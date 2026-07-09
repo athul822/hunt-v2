@@ -69,10 +69,12 @@ export function StepClue({ control, errors, setValue, watch }: StepClueProps) {
         mediaTypes: ['images'],
         allowsEditing: true,
         quality: 0.9,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         setValue('arAnchorImageUri', result.assets[0].uri);
+        setValue('arAnchorImageBase64', result.assets[0].base64 || undefined);
         setValue('arVerified', false); // Require verification for the new target photo
       }
     } catch (err) {
