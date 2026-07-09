@@ -5,18 +5,19 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   useColorScheme,
 } from 'react-native';
 import { useAuthStore } from '@/stores/authStore';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function ExploreScreen() {
   const { profile } = useAuthStore();
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
 
   // Mock nearby contests for V1 exploration
   const mockContests = [
@@ -47,22 +48,39 @@ export default function ExploreScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
+    <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView 
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + 40 }
+        ]}
+      >
         
         {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={[styles.welcomeText, isDark ? styles.textMutedDark : styles.textMutedLight]}>
-              Welcome back,
-            </Text>
-            <Text style={[styles.nameText, isDark ? styles.textWhite : styles.textBlack]}>
-              {profile?.display_name || 'Explorer'}
-            </Text>
+        <View style={[
+          styles.headerContainer, 
+          isDark ? styles.headerDark : styles.headerLight,
+          { paddingTop: insets.top + 16 }
+        ]}>
+          <View style={styles.headerLeft}>
+            <View style={styles.headerAvatar}>
+              <Text style={styles.headerAvatarText}>{profile?.avatar_url || '🤠'}</Text>
+            </View>
+            <View style={styles.headerTextContainer}>
+              <Text style={[styles.welcomeText, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+                Welcome back,
+              </Text>
+              <Text style={[styles.nameText, isDark ? styles.textWhite : styles.textBlack]}>
+                {profile?.display_name || 'Explorer'}
+              </Text>
+            </View>
           </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Level 1</Text>
+          <View style={styles.headerRight}>
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelBadgeEmoji}>⭐</Text>
+              <Text style={styles.levelBadgeText}>Level 1</Text>
+            </View>
           </View>
         </View>
 
@@ -128,7 +146,7 @@ export default function ExploreScreen() {
         ))}
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -144,24 +162,77 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 40,
+    paddingTop: 0,
   },
-  header: {
+  headerContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingBottom: 16,
+    paddingHorizontal: 20,
+    marginHorizontal: -20,
     marginBottom: 24,
-    marginTop: 10,
+    borderBottomWidth: 1,
+  },
+  headerDark: {
+    backgroundColor: '#161616',
+    borderBottomColor: '#222222',
+  },
+  headerLight: {
+    backgroundColor: '#F2F2F7',
+    borderBottomColor: '#E5E5EA',
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FF6B351A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: '#FF6B35',
+  },
+  headerAvatarText: {
+    fontSize: 28,
+  },
+  headerTextContainer: {
+    justifyContent: 'center',
   },
   welcomeText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '500',
   },
   nameText: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: 'bold',
     marginTop: 2,
+  },
+  headerRight: {
+    alignItems: 'flex-end',
+  },
+  levelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FF6B351F',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FF6B3533',
+  },
+  levelBadgeEmoji: {
+    fontSize: 12,
+    marginRight: 4,
+  },
+  levelBadgeText: {
+    color: '#FF6B35',
+    fontWeight: 'bold',
+    fontSize: 11,
   },
   textWhite: {
     color: '#FFFFFF',
@@ -174,17 +245,6 @@ const styles = StyleSheet.create({
   },
   textMutedLight: {
     color: '#666666',
-  },
-  badge: {
-    backgroundColor: '#FF6B35',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-  },
-  badgeText: {
-    color: '#0F0F0F',
-    fontWeight: 'bold',
-    fontSize: 12,
   },
   statsContainer: {
     flexDirection: 'row',
