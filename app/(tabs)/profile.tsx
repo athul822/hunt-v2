@@ -1,0 +1,495 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  StatusBar,
+  useColorScheme,
+  TextInput,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { useForm, Controller } from 'react-hook-form';
+import { useAuthStore } from '@/stores/authStore';
+
+// Predefined 2D avatars (adventure/explorer themed emojis)
+const PREDEFINED_AVATARS = [
+  '🤠', '🥷', '🧑‍🚀', '🧙‍♂️', '🧟', '🦖', '🦊', '🐯', 
+  '🐼', '🐨', '🦁', '🤖', '👻', '👽', '🦄', '🦇'
+];
+
+interface ProfileFormData {
+  displayName: string;
+  username: string;
+}
+
+export default function ProfileScreen() {
+  const { user, profile, updateProfile } = useAuthStore();
+  const router = useRouter();
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  
+  const [isEditing, setIsEditing] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState(profile?.avatar_url || '🤠');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const { control, handleSubmit, reset, formState: { errors } } = useForm<ProfileFormData>({
+    defaultValues: {
+      displayName: profile?.display_name || '',
+      username: profile?.username || '',
+    }
+  });
+
+  const onEditPress = () => {
+    reset({
+      displayName: profile?.display_name || '',
+      username: profile?.username || '',
+    });
+    setSelectedAvatar(profile?.avatar_url || '🤠');
+    setIsEditing(true);
+  };
+
+  const onCancelPress = () => {
+    setIsEditing(false);
+  };
+
+  const onSubmit = async (data: ProfileFormData) => {
+    setIsSaving(true);
+    try {
+      const success = await updateProfile({
+        display_name: data.displayName.trim() || null,
+        username: data.username.trim().toLowerCase(),
+        avatar_url: selectedAvatar,
+      });
+
+      if (success) {
+        setIsEditing(false);
+        Alert.alert('Success', 'Profile updated successfully.');
+      } else {
+        Alert.alert('Update Failed', 'Username may already be taken.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to update profile.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={[styles.headerTitle, isDark ? styles.textWhite : styles.textBlack]}>
+            {isEditing ? 'Edit Profile' : 'Explorer Profile'}
+          </Text>
+          {!isEditing && (
+            <TouchableOpacity 
+              style={styles.settingsButton}
+              onPress={() => router.push('/settings')}
+            >
+              <Text style={styles.settingsButtonText}>⚙️ Settings</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Profile Card */}
+        <View style={[styles.profileCard, isDark ? styles.cardDark : styles.cardLight]}>
+          
+          {/* Avatar Section */}
+          <View style={styles.avatarContainer}>
+            <View style={styles.avatarBig}>
+              <Text style={styles.avatarBigText}>{selectedAvatar}</Text>
+            </View>
+            {isEditing && (
+              <Text style={[styles.avatarTip, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+                Tap below to choose a different avatar
+              </Text>
+            )}
+          </View>
+
+          {isEditing ? (
+            /* EDITING MODE FORM */
+            <View style={styles.form}>
+              
+              {/* Predefined Avatar Selector */}
+              <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack]}>
+                Select Avatar Emoji
+              </Text>
+              <View style={styles.avatarSelector}>
+                {PREDEFINED_AVATARS.map((avatar) => (
+                  <TouchableOpacity
+                    key={avatar}
+                    style={[
+                      styles.avatarOption,
+                      selectedAvatar === avatar && styles.avatarOptionSelected
+                    ]}
+                    onPress={() => setSelectedAvatar(avatar)}
+                  >
+                    <Text style={styles.avatarOptionText}>{avatar}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Display Name Input */}
+              <View style={styles.inputGroup}>
+                <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack]}>
+                  Display Name
+                </Text>
+                <Controller
+                  control={control}
+                  name="displayName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextInput
+                      style={[styles.input, isDark ? styles.inputDark : styles.inputLight]}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      placeholder="Display Name"
+                      placeholderTextColor="#777"
+                    />
+                  )}
+                />
+              </View>
+
+              {/* Username Input */}
+              <View style={styles.inputGroup}>
+                <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack]}>
+                  Username *
+                </Text>
+                <Controller
+                  control={control}
+                  rules={{
+                    required: 'Username is required',
+                    minLength: { value: 3, message: 'Username must be at least 3 characters' },
+                    pattern: {
+                      value: /^[a-zA-Z0-9_]+$/,
+                      message: 'Only letters, numbers, and underscores allowed'
+                    }
+                  }}
+                  name="username"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextInput
+                      style={[styles.input, isDark ? styles.inputDark : styles.inputLight]}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      placeholder="username"
+                      placeholderTextColor="#777"
+                    />
+                  )}
+                />
+                {errors.username && (
+                  <Text style={styles.errorText}>{errors.username.message}</Text>
+                )}
+              </View>
+
+              {/* Edit Mode Buttons */}
+              <View style={styles.editButtonsRow}>
+                <TouchableOpacity
+                  style={[styles.btn, styles.btnCancel]}
+                  onPress={onCancelPress}
+                  disabled={isSaving}
+                >
+                  <Text style={styles.btnCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[styles.btn, styles.btnSave]}
+                  onPress={handleSubmit(onSubmit)}
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <ActivityIndicator size="small" color="#0F0F0F" />
+                  ) : (
+                    <Text style={styles.btnSaveText}>Save</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+            </View>
+          ) : (
+            /* VIEW MODE PROFILE */
+            <View style={styles.profileDetails}>
+              <Text style={[styles.displayName, isDark ? styles.textWhite : styles.textBlack]}>
+                {profile?.display_name || 'Explorer'}
+              </Text>
+              <Text style={styles.username}>@{profile?.username}</Text>
+              <Text style={[styles.email, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+                {user?.email}
+              </Text>
+
+              <TouchableOpacity style={styles.editButton} onPress={onEditPress}>
+                <Text style={styles.editButtonText}>Edit Profile</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+        </View>
+
+        {/* Stats Grid */}
+        {!isEditing && (
+          <View style={styles.statsGrid}>
+            <View style={[styles.statCard, isDark ? styles.cardDark : styles.cardLight]}>
+              <Text style={styles.statEmoji}>🗺️</Text>
+              <Text style={styles.statValue}>0</Text>
+              <Text style={styles.statLabel}>Hunts Joined</Text>
+            </View>
+            <View style={[styles.statCard, isDark ? styles.cardDark : styles.cardLight]}>
+              <Text style={styles.statEmoji}>✨</Text>
+              <Text style={styles.statValue}>0</Text>
+              <Text style={styles.statLabel}>Treasures Found</Text>
+            </View>
+          </View>
+        )}
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  bgDark: {
+    backgroundColor: '#0F0F0F',
+  },
+  bgLight: {
+    backgroundColor: '#FAFAF8',
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+    marginTop: 10,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  settingsButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#FF6B351A',
+    borderRadius: 14,
+  },
+  settingsButtonText: {
+    color: '#FF6B35',
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  profileCard: {
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 24,
+    borderWidth: 1,
+  },
+  cardDark: {
+    backgroundColor: '#161616',
+    borderColor: '#222222',
+  },
+  cardLight: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E5E5E5',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  avatarContainer: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  avatarBig: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#FF6B351F',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FF6B35',
+  },
+  avatarBigText: {
+    fontSize: 54,
+  },
+  avatarTip: {
+    fontSize: 12,
+    marginTop: 8,
+  },
+  profileDetails: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  displayName: {
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  username: {
+    fontSize: 16,
+    color: '#FF6B35',
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  email: {
+    fontSize: 14,
+    marginTop: 6,
+  },
+  editButton: {
+    backgroundColor: '#FF6B35',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 24,
+    marginTop: 20,
+    width: '80%',
+    alignItems: 'center',
+  },
+  editButtonText: {
+    color: '#0F0F0F',
+    fontWeight: 'bold',
+    fontSize: 15,
+  },
+  form: {
+    width: '100%',
+  },
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  avatarSelector: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    marginBottom: 20,
+    maxHeight: 120,
+    backgroundColor: '#00000010',
+    padding: 8,
+    borderRadius: 12,
+  },
+  avatarOption: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: 4,
+    borderRadius: 20,
+  },
+  avatarOptionSelected: {
+    backgroundColor: '#FF6B353A',
+    borderWidth: 1,
+    borderColor: '#FF6B35',
+  },
+  avatarOptionText: {
+    fontSize: 24,
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  input: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    fontSize: 15,
+  },
+  inputDark: {
+    backgroundColor: '#1E1E1E',
+    borderColor: '#333333',
+    color: '#FFFFFF',
+  },
+  inputLight: {
+    backgroundColor: '#FAFAF8',
+    borderColor: '#CCCCCC',
+    color: '#1A1A1A',
+  },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 12,
+    marginTop: 4,
+  },
+  editButtonsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  btn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnCancel: {
+    backgroundColor: '#8E8E9322',
+    marginRight: 10,
+  },
+  btnCancelText: {
+    color: '#8E8E93',
+    fontWeight: 'bold',
+  },
+  btnSave: {
+    backgroundColor: '#FF6B35',
+    marginLeft: 10,
+  },
+  btnSaveText: {
+    color: '#0F0F0F',
+    fontWeight: 'bold',
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    marginHorizontal: 6,
+    borderWidth: 1,
+  },
+  statEmoji: {
+    fontSize: 24,
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#FF6B35',
+    marginTop: 8,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: '#8E8E93',
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  textWhite: {
+    color: '#FFFFFF',
+  },
+  textBlack: {
+    color: '#1A1A1A',
+  },
+  textMutedDark: {
+    color: '#8E8E93',
+  },
+  textMutedLight: {
+    color: '#666666',
+  },
+});

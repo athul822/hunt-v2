@@ -30,8 +30,8 @@ export default function Settings() {
           {profile && (
             <View style={styles.profileSection}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {profile.display_name ? profile.display_name[0].toUpperCase() : "?"}
+                <Text style={[styles.avatarText, profile.avatar_url ? { fontSize: 44 } : null]}>
+                  {profile.avatar_url || (profile.display_name ? profile.display_name[0].toUpperCase() : "?")}
                 </Text>
               </View>
               <Text style={styles.displayName}>{profile.display_name || "Explorer"}</Text>

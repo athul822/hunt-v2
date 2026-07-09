@@ -16,7 +16,7 @@ const SETTINGS_ICON = Icon.select({
   android: import("@expo/material-symbols/settings.xml"),
 });
 
-export default function ARHome() {
+export default function ARDemoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { occlusionEnabled, setOcclusionSupported, setOcclusionEnabled } =
