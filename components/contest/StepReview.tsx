@@ -13,7 +13,10 @@ interface StepReviewProps {
     difficulty: string;
     maxParticipants: number;
     clue: string;
-    secretCode: string;
+    validationType: 'code' | 'ar';
+    secretCode?: string;
+    arAnchorImageUri?: string;
+    arText?: string;
     treasurePhotoUri?: string;
   };
 }
@@ -104,23 +107,64 @@ export function StepReview({ formData }: StepReviewProps) {
 
         <View style={[styles.separator, isDark ? styles.sepDark : styles.sepLight]} />
 
-        {/* Secret Code */}
+        {/* Validation Method Row */}
         <View style={styles.row}>
           <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight]}>
-            Secret Code
+            Verification
           </Text>
-          <View style={styles.codeBadge}>
-            <Text style={styles.codeText}>{formData.secretCode}</Text>
-          </View>
+          <Text style={[styles.rowValue, isDark ? styles.textWhite : styles.textBlack]}>
+            {formData.validationType === 'code' ? '🔑 Secret Code' : '🚀 Image Scan'}
+          </Text>
         </View>
+
+        <View style={[styles.separator, isDark ? styles.sepDark : styles.sepLight]} />
+
+        {/* Validation Details */}
+        {formData.validationType === 'code' ? (
+          <View style={styles.row}>
+            <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight]}>
+              Secret Code
+            </Text>
+            <View style={styles.codeBadge}>
+              <Text style={styles.codeText}>{formData.secretCode}</Text>
+            </View>
+          </View>
+        ) : (
+          <View>
+            <View style={styles.rowVertical}>
+              <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight, { marginBottom: 8 }]}>
+                Scan Target Photo
+              </Text>
+              {formData.arAnchorImageUri ? (
+                <View style={styles.arAnchorReviewContainer}>
+                  <Image source={{ uri: formData.arAnchorImageUri }} style={styles.arAnchorReviewImage} />
+                </View>
+              ) : (
+                <Text style={[styles.clueText, { color: '#FF3B30' }]}>No Target Photo Selected</Text>
+              )}
+            </View>
+
+            <View style={[styles.separator, isDark ? styles.sepDark : styles.sepLight]} />
+
+            <View style={styles.rowVertical}>
+              <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight]}>
+                Overlay Success Message
+              </Text>
+              <Text style={[styles.clueText, isDark ? styles.textWhite : styles.textBlack]}>
+                "{formData.arText}"
+              </Text>
+            </View>
+          </View>
+        )}
       </View>
 
       {/* Note */}
       <View style={[styles.noteBox, isDark ? styles.noteBoxDark : styles.noteBoxLight]}>
         <Text style={styles.noteEmoji}>📝</Text>
         <Text style={[styles.noteText, isDark ? styles.textMuted : styles.textMutedLight]}>
-          Once published, your hunt will be visible to all nearby explorers. 
-          Make sure your secret code is written at the treasure location!
+          {formData.validationType === 'code'
+            ? 'Once published, your hunt will go live. Make sure your secret code is clearly written at the treasure location!'
+            : 'Once published, hunters will need to point their camera at the image target to trigger the success message and finish the hunt!'}
         </Text>
       </View>
     </View>
@@ -242,12 +286,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     letterSpacing: 1,
   },
+  arAnchorReviewContainer: {
+    height: 100,
+    width: '100%',
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  arAnchorReviewImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
   noteBox: {
     flexDirection: 'row',
     padding: 14,
     borderRadius: 14,
     gap: 10,
     alignItems: 'flex-start',
+    marginBottom: 20,
   },
   noteBoxDark: {
     backgroundColor: '#1A1A1A',

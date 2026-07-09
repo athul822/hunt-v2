@@ -3,10 +3,16 @@ export interface ContestFormData {
   difficulty: string;
   maxParticipants: number;
   clue: string;
-  secretCode: string;
-  secretCodeConfirm: string;
+  validationType: 'code' | 'ar';
+  secretCode?: string;
+  secretCodeConfirm?: string;
+  arAnchorImageUri?: string;
+  arText?: string;
+  arVerified?: boolean;
   treasurePhotoUri?: string;
-  latitude?: number;
+  latitude?: number; // Physical treasure spot (user current location)
   longitude?: number;
+  searchLatitude?: number; // Center of the search circle
+  searchLongitude?: number;
   radius: number; // in meters
 }

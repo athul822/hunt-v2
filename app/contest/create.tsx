@@ -50,14 +50,52 @@ export default function CreateContestScreen() {
       difficulty: 'medium',
       maxParticipants: 10,
       clue: '',
+      validationType: 'code',
       secretCode: '',
       secretCodeConfirm: '',
       treasurePhotoUri: '',
       radius: 500,
+      arVerified: false,
     },
   });
 
   const formValues = watch();
+
+  const isStepValid = () => {
+    switch (currentStep) {
+      case 0: {
+        const name = watch('name') || '';
+        const maxParticipants = watch('maxParticipants') || 0;
+        return name.trim().length >= 3 && maxParticipants >= 2;
+      }
+      case 1: {
+        const lat = watch('latitude');
+        const lng = watch('longitude');
+        const photo = watch('treasurePhotoUri');
+        return !!lat && !!lng && !!photo;
+      }
+      case 2: {
+        const clue = watch('clue') || '';
+        if (clue.trim().length < 10) return false;
+        
+        const vType = watch('validationType') || 'code';
+        if (vType === 'code') {
+          const code = watch('secretCode') || '';
+          const confirm = watch('secretCodeConfirm') || '';
+          return code.trim().length >= 3 && confirm.trim().length >= 3 && code === confirm;
+        } else {
+          const arAnchor = watch('arAnchorImageUri');
+          const arText = watch('arText') || '';
+          const arVerified = watch('arVerified') || false;
+          return !!arAnchor && arText.trim().length >= 3 && !!arVerified;
+        }
+      }
+      case 3:
+        return true;
+      default:
+        return false;
+    }
+  };
 
   const handleNext = async () => {
     let fieldsToValidate: (keyof ContestFormData)[] = [];
@@ -93,7 +131,27 @@ export default function CreateContestScreen() {
         setCurrentStep((prev) => Math.min(prev + 1, STEPS.length - 1));
       }
     } else if (currentStep === 2) {
-      fieldsToValidate = ['clue', 'secretCode', 'secretCodeConfirm'];
+      const vType = watch('validationType') || 'code';
+      if (vType === 'code') {
+        fieldsToValidate = ['clue', 'secretCode', 'secretCodeConfirm'];
+      } else {
+        fieldsToValidate = ['clue', 'arText'];
+        const arAnchor = watch('arAnchorImageUri');
+        if (!arAnchor) {
+          setError('arAnchorImageUri', { type: 'required', message: 'AR Target Photo is required' });
+          return;
+        } else {
+          clearErrors('arAnchorImageUri');
+        }
+
+        const isVerified = watch('arVerified');
+        if (!isVerified) {
+          setError('arAnchorImageUri', { type: 'required', message: 'You must scan and verify the Target Photo first' });
+          return;
+        } else {
+          clearErrors('arAnchorImageUri');
+        }
+      }
       const isValid = await trigger(fieldsToValidate);
       if (isValid) {
         setCurrentStep((prev) => Math.min(prev + 1, STEPS.length - 1));
@@ -140,7 +198,14 @@ export default function CreateContestScreen() {
           />
         );
       case 2:
-        return <StepClue control={control} errors={errors} />;
+        return (
+          <StepClue
+            control={control}
+            errors={errors}
+            setValue={setValue}
+            watch={watch}
+          />
+        );
       case 3:
         return <StepReview formData={formValues} />;
       default:
@@ -254,9 +319,14 @@ export default function CreateContestScreen() {
           </TouchableOpacity>
         )}
         <TouchableOpacity
-          style={[styles.btnPrimary, currentStep === 0 && { flex: 1 }]}
+          style={[
+            styles.btnPrimary,
+            currentStep === 0 && { flex: 1 },
+            !isStepValid() && (isDark ? styles.btnDisabledDark : styles.btnDisabledLight),
+          ]}
           onPress={isLastStep ? handleSubmit(onSubmit) : handleNext}
           activeOpacity={0.8}
+          disabled={!isStepValid()}
         >
           <Text style={styles.btnPrimText}>
             {isLastStep ? '🚀 Publish Hunt' : 'Continue'}
@@ -391,6 +461,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+  },
+  btnDisabledDark: {
+    backgroundColor: '#2C2C2E',
+    opacity: 0.4,
+  },
+  btnDisabledLight: {
+    backgroundColor: '#E5E5EA',
+    opacity: 0.5,
   },
   btnPrimText: {
     color: '#FFFFFF',

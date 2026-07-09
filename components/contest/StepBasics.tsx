@@ -55,7 +55,6 @@ export function StepBasics({ control, errors }: StepBasicsProps) {
               placeholder="e.g. Downtown Mystery Cache"
               placeholderTextColor={isDark ? '#555' : '#AAA'}
               maxLength={50}
-              autoFocus
             />
           )}
         />
