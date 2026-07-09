@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   useColorScheme,
   TextInput,
@@ -15,6 +14,8 @@ import {
 import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { useAuthStore } from '@/stores/authStore';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Header } from '@/components/Header';
 
 // Predefined 2D avatars (adventure/explorer themed emojis)
 const PREDEFINED_AVATARS = [
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const insets = useSafeAreaInsets();
   
   const [isEditing, setIsEditing] = useState(false);
   const [selectedAvatar, setSelectedAvatar] = useState(profile?.avatar_url || '🤠');
@@ -80,24 +82,30 @@ export default function ProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
+    <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView 
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + 40 }
+        ]}
+      >
         
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={[styles.headerTitle, isDark ? styles.textWhite : styles.textBlack]}>
-            {isEditing ? 'Edit Profile' : 'Explorer Profile'}
-          </Text>
-          {!isEditing && (
-            <TouchableOpacity 
-              style={styles.settingsButton}
-              onPress={() => router.push('/settings')}
-            >
-              <Text style={styles.settingsButtonText}>⚙️ Settings</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <Header
+          subtitle={isEditing ? "Modify your details" : "Account details"}
+          title={isEditing ? "Edit Profile" : "Explorer Profile"}
+          rightElement={
+            !isEditing ? (
+              <TouchableOpacity 
+                style={styles.settingsButton}
+                onPress={() => router.push('/settings')}
+              >
+                <Text style={styles.settingsButtonText}>⚙️ Settings</Text>
+              </TouchableOpacity>
+            ) : undefined
+          }
+        />
 
         {/* Profile Card */}
         <View style={[styles.profileCard, isDark ? styles.cardDark : styles.cardLight]}>
@@ -252,7 +260,7 @@ export default function ProfileScreen() {
         )}
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -268,19 +276,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 40,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-    marginTop: 10,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    paddingTop: 0,
   },
   settingsButton: {
     paddingHorizontal: 12,

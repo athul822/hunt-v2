@@ -11,6 +11,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Header } from '@/components/Header';
 
 export default function ExploreScreen() {
   const { profile } = useAuthStore();
@@ -47,6 +48,13 @@ export default function ExploreScreen() {
     },
   ];
 
+  const levelBadge = (
+    <View style={styles.levelBadge}>
+      <Text style={styles.levelBadgeEmoji}>⭐</Text>
+      <Text style={styles.levelBadgeText}>Level 1</Text>
+    </View>
+  );
+
   return (
     <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
@@ -58,31 +66,11 @@ export default function ExploreScreen() {
       >
         
         {/* Header */}
-        <View style={[
-          styles.headerContainer, 
-          isDark ? styles.headerDark : styles.headerLight,
-          { paddingTop: insets.top + 16 }
-        ]}>
-          <View style={styles.headerLeft}>
-            <View style={styles.headerAvatar}>
-              <Text style={styles.headerAvatarText}>{profile?.avatar_url || '🤠'}</Text>
-            </View>
-            <View style={styles.headerTextContainer}>
-              <Text style={[styles.welcomeText, isDark ? styles.textMutedDark : styles.textMutedLight]}>
-                Welcome back,
-              </Text>
-              <Text style={[styles.nameText, isDark ? styles.textWhite : styles.textBlack]}>
-                {profile?.display_name || 'Explorer'}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.headerRight}>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelBadgeEmoji}>⭐</Text>
-              <Text style={styles.levelBadgeText}>Level 1</Text>
-            </View>
-          </View>
-        </View>
+        <Header
+          subtitle="Find treasures nearby"
+          title="Explore Hunts"
+          rightElement={levelBadge}
+        />
 
         {/* Stats Dashboard */}
         <View style={[styles.statsContainer, isDark ? styles.cardDark : styles.cardLight]}>
@@ -163,54 +151,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 0,
-  },
-  headerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: 16,
-    paddingHorizontal: 20,
-    marginHorizontal: -20,
-    marginBottom: 24,
-    borderBottomWidth: 1,
-  },
-  headerDark: {
-    backgroundColor: '#161616',
-    borderBottomColor: '#222222',
-  },
-  headerLight: {
-    backgroundColor: '#F2F2F7',
-    borderBottomColor: '#E5E5EA',
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FF6B351A',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#FF6B35',
-  },
-  headerAvatarText: {
-    fontSize: 28,
-  },
-  headerTextContainer: {
-    justifyContent: 'center',
-  },
-  welcomeText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  nameText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginTop: 2,
   },
   headerRight: {
     alignItems: 'flex-end',
