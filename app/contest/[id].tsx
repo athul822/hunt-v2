@@ -407,50 +407,14 @@ export default function ContestDetailScreen() {
             </View>
           ) : (
             <View style={styles.playSection}>
-              <Text style={[styles.sectionTitle, isDark ? styles.textWhite : styles.textBlack, { marginBottom: 12 }]}>
-                Verify Your Discovery
-              </Text>
-
-              {contest.validation_type === 'code' ? (
-                <View style={styles.codeVerifyWrapper}>
-                  <TextInput
-                    style={[styles.codeInput, isDark ? styles.inputDark : styles.inputLight]}
-                    placeholder="Enter Secret Code"
-                    placeholderTextColor={isDark ? '#666' : '#AAA'}
-                    value={secretCodeInput}
-                    onChangeText={setSecretCodeInput}
-                    autoCapitalize="none"
-                  />
-                  <TouchableOpacity
-                    style={styles.verifyBtn}
-                    onPress={handleVerifyCode}
-                    disabled={verifyingCode}
-                    activeOpacity={0.8}
-                  >
-                    {verifyingCode ? (
-                      <ActivityIndicator color="#0F0F0F" />
-                    ) : (
-                      <Text style={styles.verifyBtnText}>Verify Code</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <View style={styles.arVerifyWrapper}>
-                  {contest.ar_text && (
-                    <Text style={[styles.arHintText, isDark ? styles.textMuted : styles.textMutedLight]}>
-                      Verify by scanning the AR Target image. Text prompt: <Text style={{fontWeight: 'bold', color: '#FF6B35'}}>{contest.ar_text}</Text>
-                    </Text>
-                  )}
-                  <TouchableOpacity
-                    style={styles.arBtn}
-                    onPress={() => setArModalVisible(true)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="scan" size={20} color="#0F0F0F" style={{ marginRight: 8 }} />
-                    <Text style={styles.arBtnText}>Scan with AR Camera</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+              <TouchableOpacity
+                style={styles.playBtnAction}
+                onPress={() => router.push(`/contest/play/${contest.id}` as any)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="compass" size={22} color="#0F0F0F" style={{ marginRight: 8 }} />
+                <Text style={styles.playBtnText}>Start Tracking / Play Hunt</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -889,5 +853,18 @@ const styles = StyleSheet.create({
     color: '#0F0F0F',
     fontWeight: 'bold',
     fontSize: 14,
+  },
+  playBtnAction: {
+    backgroundColor: '#FF6B35',
+    flexDirection: 'row',
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playBtnText: {
+    color: '#0F0F0F',
+    fontWeight: 'bold',
+    fontSize: 16,
   },
 });
