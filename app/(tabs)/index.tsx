@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,15 @@ import {
   TouchableOpacity,
   StatusBar,
   useColorScheme,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { useAuthStore } from '@/stores/authStore';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Header } from '@/components/Header';
 import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '@/lib/supabase';
 
 export default function ExploreScreen() {
   const { profile } = useAuthStore();
@@ -21,33 +24,81 @@ export default function ExploreScreen() {
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
 
-  // Mock nearby contests for V1 exploration
-  const mockContests = [
-    {
-      id: '1',
-      name: 'Downtown Mystery Checkpoint',
-      difficulty: 'Easy',
-      radius: '100m',
-      creator: 'GeoKing',
-      participants: 12,
-    },
-    {
-      id: '2',
-      name: 'Lost Temple Relic Hunt',
-      difficulty: 'Hard',
-      radius: '500m',
-      creator: 'IndyExplorer',
-      participants: 28,
-    },
-    {
-      id: '3',
-      name: 'Central Park Cache',
-      difficulty: 'Medium',
-      radius: '200m',
-      creator: 'ParkRanger',
-      participants: 45,
-    },
-  ];
+  const [contests, setContests] = useState<any[]>([]);
+  const [createdCount, setCreatedCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchData = useCallback(async (showLoader = true) => {
+    if (showLoader) setLoading(true);
+    try {
+      // 1. Fetch active contests from Supabase
+      const { data, error } = await supabase
+        .from('contests')
+        .select(`
+          id,
+          name,
+          difficulty,
+          radius,
+          status,
+          creator_id,
+          creator:profiles(username)
+        `)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setContests(data || []);
+
+      // 2. Fetch created count if user logged in
+      if (profile?.id) {
+        const { count, error: countError } = await supabase
+          .from('contests')
+          .select('*', { count: 'exact', head: true })
+          .eq('creator_id', profile.id);
+
+        if (countError) throw countError;
+        setCreatedCount(count || 0);
+      }
+    } catch (err) {
+      console.error('Error fetching dashboard data:', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [profile?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData(true);
+    }, [fetchData])
+  );
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchData(false);
+  }, [fetchData]);
+
+  const getCreatorUsername = (creator: any) => {
+    if (!creator) return 'Unknown';
+    if (Array.isArray(creator)) {
+      return creator[0]?.username || 'Unknown';
+    }
+    return creator.username || 'Unknown';
+  };
+
+  const formatRadius = (radiusInMeters: number) => {
+    if (!radiusInMeters) return '0m';
+    if (radiusInMeters >= 1000) {
+      return `${(radiusInMeters / 1000).toFixed(1)}km`;
+    }
+    return `${radiusInMeters}m`;
+  };
+
+  const formatDifficulty = (diff: string) => {
+    if (!diff) return 'Medium';
+    return diff.charAt(0).toUpperCase() + diff.slice(1).toLowerCase();
+  };
 
   const levelBadge = (
     <View style={styles.levelBadge}>
@@ -64,6 +115,14 @@ export default function ExploreScreen() {
           styles.scrollContent,
           { paddingBottom: insets.bottom + 40 }
         ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={['#FF6B35']}
+            tintColor="#FF6B35"
+          />
+        }
       >
         
         {/* Header */}
@@ -81,7 +140,7 @@ export default function ExploreScreen() {
           </View>
           <View style={[styles.statDivider, isDark ? styles.dividerDark : styles.dividerLight]} />
           <View style={styles.statBox}>
-            <Text style={styles.statNumber}>0</Text>
+            <Text style={styles.statNumber}>{createdCount}</Text>
             <Text style={styles.statLabel}>Created</Text>
           </View>
           <View style={[styles.statDivider, isDark ? styles.dividerDark : styles.dividerLight]} />
@@ -95,44 +154,76 @@ export default function ExploreScreen() {
         {/* Nearby Hunts */}
         <View style={styles.sectionHeaderContainer}>
           <Text style={[styles.sectionTitle, isDark ? styles.textWhite : styles.textBlack]}>
-            Nearby Hunts (Mock)
+            Nearby Hunts
           </Text>
           <Text style={[styles.sectionSub, isDark ? styles.textMutedDark : styles.textMutedLight]}>
             Ready to join near you
           </Text>
         </View>
 
-        {mockContests.map((contest) => (
-          <View
-            key={contest.id}
-            style={[styles.contestCard, isDark ? styles.cardDark : styles.cardLight]}
-          >
-            <View style={styles.contestHeader}>
-              <Text style={[styles.contestTitle, isDark ? styles.textWhite : styles.textBlack]}>
-                {contest.name}
-              </Text>
-              <View style={[
-                styles.difficultyBadge,
-                contest.difficulty === 'Easy' ? styles.diffEasy :
-                contest.difficulty === 'Medium' ? styles.diffMedium : styles.diffHard
-              ]}>
-                <Text style={styles.diffText}>{contest.difficulty}</Text>
-              </View>
-            </View>
-            
-            <View style={styles.contestFooter}>
-              <View style={styles.contestMeta}>
-                <Text style={styles.metaLabel}>Radius: </Text>
-                <Text style={[styles.metaVal, isDark ? styles.textWhite : styles.textBlack]}>{contest.radius}</Text>
-                <Text style={styles.metaLabel}>  •  By: </Text>
-                <Text style={[styles.metaVal, isDark ? styles.textWhite : styles.textBlack]}>@{contest.creator}</Text>
-              </View>
-              <TouchableOpacity style={styles.joinButton}>
-                <Text style={styles.joinButtonText}>Join</Text>
-              </TouchableOpacity>
-            </View>
+        {loading && !refreshing ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="large" color="#FF6B35" />
+            <Text style={[styles.loaderText, isDark ? styles.textWhite : styles.textBlack]}>
+              Scanning for active hunts...
+            </Text>
           </View>
-        ))}
+        ) : contests.length === 0 ? (
+          <View style={[styles.emptyContainer, isDark ? styles.cardDark : styles.cardLight]}>
+            <Ionicons name="map-outline" size={48} color="#FF6B35" style={{ marginBottom: 12 }} />
+            <Text style={[styles.emptyTitle, isDark ? styles.textWhite : styles.textBlack]}>
+              No Active Hunts Found
+            </Text>
+            <Text style={[styles.emptyDesc, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+              Be the first to hide a treasure in your area! Tap the + button to build a new hunt.
+            </Text>
+          </View>
+        ) : (
+          contests.map((contest) => (
+            <View
+              key={contest.id}
+              style={[styles.contestCard, isDark ? styles.cardDark : styles.cardLight]}
+            >
+              <View style={styles.contestHeader}>
+                <Text style={[styles.contestTitle, isDark ? styles.textWhite : styles.textBlack]}>
+                  {contest.name}
+                </Text>
+                <View style={[
+                  styles.difficultyBadge,
+                  contest.difficulty === 'easy' ? styles.diffEasy :
+                  contest.difficulty === 'medium' ? styles.diffMedium : styles.diffHard
+                ]}>
+                  <Text style={[styles.diffText, 
+                    contest.difficulty === 'easy' ? { color: '#34C759' } :
+                    contest.difficulty === 'medium' ? { color: '#FF9500' } : { color: '#FF3B30' }
+                  ]}>
+                    {formatDifficulty(contest.difficulty)}
+                  </Text>
+                </View>
+              </View>
+              
+              <View style={styles.contestFooter}>
+                <View style={styles.contestMeta}>
+                  <Text style={styles.metaLabel}>Radius: </Text>
+                  <Text style={[styles.metaVal, isDark ? styles.textWhite : styles.textBlack]}>
+                    {formatRadius(contest.radius)}
+                  </Text>
+                  <Text style={styles.metaLabel}>  •  By: </Text>
+                  <Text style={[styles.metaVal, isDark ? styles.textWhite : styles.textBlack]}>
+                    @{getCreatorUsername(contest.creator)}
+                  </Text>
+                </View>
+                <TouchableOpacity 
+                  style={styles.joinButton}
+                  onPress={() => router.push(`/contest/${contest.id}` as any)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.joinButtonText}>Join</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))
+        )}
 
       </ScrollView>
 
@@ -358,5 +449,34 @@ const styles = StyleSheet.create({
     color: '#0F0F0F',
     fontWeight: 'bold',
     fontSize: 12,
+  },
+  loaderContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loaderText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#8E8E93',
+  },
+  emptyContainer: {
+    padding: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  emptyDesc: {
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
+    color: '#8E8E93',
   },
 });

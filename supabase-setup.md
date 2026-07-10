@@ -132,3 +132,38 @@ create policy "Allow creators to update own contests"
 ```
 
 2. (Optional) Supabase Storage is **NOT** required for now. Image uploads (Treasure photos & Target photos) are processed via the free image hosting API (`freeimage.host`) during the testing phase, so you do not need to configure any Supabase Storage buckets or policies.
+
+### Step 6: Create the Contest Participants Table
+Run the following SQL in your Supabase SQL Editor to support players joining hunts:
+
+```sql
+-- 1. Create the contest_participants table
+create table public.contest_participants (
+  id uuid primary key default gen_random_uuid(),
+  contest_id uuid references public.contests(id) on delete cascade not null,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  joined_at timestamptz default now(),
+  status text default 'joined' check (status in ('joined', 'playing', 'completed', 'abandoned')),
+  completed_at timestamptz,
+  unique(contest_id, user_id)
+);
+
+-- 2. Enable Row Level Security (RLS)
+alter table public.contest_participants enable row level security;
+
+-- 3. Create RLS Policies
+-- Allow anyone to read participant status
+create policy "Allow public read access to participants"
+  on public.contest_participants for select
+  using (true);
+
+-- Allow users to join a contest
+create policy "Allow users to join contests"
+  on public.contest_participants for insert
+  with check (auth.uid() = user_id);
+
+-- Allow users to update their own participation status
+create policy "Allow users to update own participation"
+  on public.contest_participants for update
+  using (auth.uid() = user_id);
+```
