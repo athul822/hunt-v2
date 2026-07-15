@@ -25,7 +25,6 @@ export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
 
   const [contests, setContests] = useState<any[]>([]);
-  const [createdCount, setCreatedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -49,17 +48,6 @@ export default function ExploreScreen() {
 
       if (error) throw error;
       setContests(data || []);
-
-      // 2. Fetch created count if user logged in
-      if (profile?.id) {
-        const { count, error: countError } = await supabase
-          .from('contests')
-          .select('*', { count: 'exact', head: true })
-          .eq('creator_id', profile.id);
-
-        if (countError) throw countError;
-        setCreatedCount(count || 0);
-      }
     } catch (err) {
       console.error('Error fetching dashboard data:', err);
     } finally {
@@ -132,23 +120,7 @@ export default function ExploreScreen() {
           rightElement={levelBadge}
         />
 
-        {/* Stats Dashboard */}
-        <View style={[styles.statsContainer, isDark ? styles.cardDark : styles.cardLight]}>
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>0</Text>
-            <Text style={styles.statLabel}>Completed</Text>
-          </View>
-          <View style={[styles.statDivider, isDark ? styles.dividerDark : styles.dividerLight]} />
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{createdCount}</Text>
-            <Text style={styles.statLabel}>Created</Text>
-          </View>
-          <View style={[styles.statDivider, isDark ? styles.dividerDark : styles.dividerLight]} />
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>0</Text>
-            <Text style={styles.statLabel}>Rank</Text>
-          </View>
-        </View>
+
 
 
         {/* Nearby Hunts */}

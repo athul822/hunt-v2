@@ -732,9 +732,25 @@ export default function ContestPlayScreen() {
                 {/* Initial Clue Section */}
                 <View style={styles.journalSection}>
                   <Text style={styles.journalSectionHeading}>🗺️ Initial Clue</Text>
-                  <Text style={styles.journalText}>
-                    {contest.clue}
-                  </Text>
+                  {(() => {
+                    const isZoneEntered = distanceToEdge !== null && distanceToEdge === 0;
+                    if (isZoneEntered) {
+                      return (
+                        <Text style={styles.journalText}>
+                          {contest.clue}
+                        </Text>
+                      );
+                    } else {
+                      return (
+                        <View style={styles.initialClueLockedContainer}>
+                          <Ionicons name="lock-closed" size={18} color="#FF9500" style={{ marginRight: 6 }} />
+                          <Text style={styles.initialClueLockedText}>
+                            Locked: Enter the play zone boundary to unlock this clue!
+                          </Text>
+                        </View>
+                      );
+                    }
+                  })()}
                 </View>
 
                 {/* Proximity Clues List */}
@@ -1239,5 +1255,22 @@ const styles = StyleSheet.create({
     color: '#0F0F0F',
     fontWeight: 'bold',
     fontSize: 14,
+  },
+  initialClueLockedContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ECE7DB',
+    borderColor: '#D3D3A4',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+  },
+  initialClueLockedText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    color: '#8E8E93',
+    fontStyle: 'italic',
+    lineHeight: 18,
   },
 });

@@ -18,6 +18,7 @@ interface StepReviewProps {
     arAnchorImageUri?: string;
     arText?: string;
     treasurePhotoUri?: string;
+    proximityClues?: { distance: number; clue: string }[];
   };
 }
 
@@ -106,6 +107,21 @@ export function StepReview({ formData }: StepReviewProps) {
         </View>
 
         <View style={[styles.separator, isDark ? styles.sepDark : styles.sepLight]} />
+
+        {/* Proximity Clues count */}
+        {formData.proximityClues && formData.proximityClues.length > 0 && (
+          <View>
+            <View style={styles.row}>
+              <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight]}>
+                Proximity Clues
+              </Text>
+              <Text style={[styles.rowValue, isDark ? styles.textWhite : styles.textBlack]}>
+                {formData.proximityClues.length} clue{formData.proximityClues.length > 1 ? 's' : ''} set
+              </Text>
+            </View>
+            <View style={[styles.separator, isDark ? styles.sepDark : styles.sepLight]} />
+          </View>
+        )}
 
         {/* Validation Method Row */}
         <View style={styles.row}>

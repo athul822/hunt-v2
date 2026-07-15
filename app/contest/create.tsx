@@ -61,6 +61,7 @@ export default function CreateContestScreen() {
       treasurePhotoUri: '',
       radius: 500,
       arVerified: false,
+      proximityClues: [],
     },
   });
 

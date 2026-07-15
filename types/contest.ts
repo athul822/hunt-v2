@@ -1,3 +1,8 @@
+export interface ProximityClue {
+  distance: number;
+  clue: string;
+}
+
 export interface ContestFormData {
   name: string;
   difficulty: string;
@@ -17,4 +22,5 @@ export interface ContestFormData {
   searchLatitude?: number; // Center of the search circle
   searchLongitude?: number;
   radius: number; // in meters
+  proximityClues?: ProximityClue[];
 }

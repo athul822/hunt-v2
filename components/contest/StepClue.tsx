@@ -41,6 +41,32 @@ export function StepClue({ control, errors, setValue, watch }: StepClueProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const [instructionsModalVisible, setInstructionsModalVisible] = useState(false);
 
+  const [newClueDistance, setNewClueDistance] = useState('');
+  const [newClueText, setNewClueText] = useState('');
+  const proximityClues = watch('proximityClues') || [];
+
+  const handleAddProximityClue = () => {
+    const dist = parseInt(newClueDistance);
+    if (isNaN(dist) || dist <= 0) {
+      alert('Please enter a valid positive distance in meters.');
+      return;
+    }
+    if (!newClueText.trim()) {
+      alert('Please enter a clue hint.');
+      return;
+    }
+    const updated = [...proximityClues, { distance: dist, clue: newClueText.trim() }];
+    updated.sort((a, b) => b.distance - a.distance);
+    setValue('proximityClues', updated);
+    setNewClueDistance('');
+    setNewClueText('');
+  };
+
+  const handleRemoveProximityClue = (index: number) => {
+    const updated = proximityClues.filter((_: any, i: number) => i !== index);
+    setValue('proximityClues', updated);
+  };
+
   // Register AR tracking target whenever the anchor image changes
   useEffect(() => {
     if (arAnchorImageUri) {
@@ -164,6 +190,71 @@ export function StepClue({ control, errors, setValue, watch }: StepClueProps) {
         {errors.clue && (
           <Text style={styles.error}>{(errors.clue.message as string)}</Text>
         )}
+      </View>
+
+      {/* Distance-Locked Proximity Clues */}
+      <View style={styles.fieldGroup}>
+        <Text style={[styles.label, isDark ? styles.textWhite : styles.textBlack]}>
+          Distance-Locked Clues (Optional)
+        </Text>
+        <Text style={[styles.hint, isDark ? styles.textMuted : styles.textMutedLight]}>
+          Add clues that automatically unlock as the explorer gets closer to the treasure coordinates.
+        </Text>
+
+        {/* Existing Clues List */}
+        {proximityClues.length > 0 && (
+          <View style={styles.cluesListContainer}>
+            {proximityClues.map((item: any, idx: number) => (
+              <View key={idx} style={[styles.clueItemCard, isDark ? styles.clueCardDark : styles.clueCardLight]}>
+                <View style={styles.clueItemInfo}>
+                  <Text style={styles.clueDistanceTag}>🔑 {item.distance}m Proximity</Text>
+                  <Text style={[styles.clueItemText, isDark ? styles.textWhite : styles.textBlack]}>
+                    "{item.clue}"
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => handleRemoveProximityClue(idx)}
+                  style={styles.deleteClueBtn}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="trash-outline" size={18} color="#FF3B30" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Add New Clue Inputs */}
+        <View style={[styles.addClueForm, isDark ? styles.addFormDark : styles.addFormLight]}>
+          <View style={styles.addClueRow}>
+            <TextInput
+              style={[styles.addClueDistInput, isDark ? styles.inputDark : styles.inputLight]}
+              placeholder="Distance (e.g. 50)"
+              placeholderTextColor={isDark ? '#555' : '#AAA'}
+              value={newClueDistance}
+              onChangeText={setNewClueDistance}
+              keyboardType="number-pad"
+            />
+            <Text style={[styles.addClueMetersText, isDark ? styles.textWhite : styles.textBlack]}>meters</Text>
+          </View>
+          <TextInput
+            style={[styles.addClueTextArea, isDark ? styles.inputDark : styles.inputLight]}
+            placeholder="Clue message (e.g. Look under the red brick wall)"
+            placeholderTextColor={isDark ? '#555' : '#AAA'}
+            value={newClueText}
+            onChangeText={setNewClueText}
+            multiline
+            numberOfLines={2}
+          />
+          <TouchableOpacity
+            style={styles.addClueSubmitBtn}
+            onPress={handleAddProximityClue}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="add-circle-outline" size={18} color="#0F0F0F" style={{ marginRight: 6 }} />
+            <Text style={styles.addClueSubmitBtnText}>Add Proximity Clue</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Validation Method Selector */}
@@ -904,4 +995,94 @@ const styles = StyleSheet.create({
   textBlack: { color: '#1A1A1A' },
   textMuted: { color: '#8E8E93' },
   textMutedLight: { color: '#666666' },
+  cluesListContainer: {
+    gap: 8,
+    marginBottom: 12,
+  },
+  clueItemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  clueCardDark: {
+    backgroundColor: '#1E1E1E',
+    borderColor: '#333333',
+  },
+  clueCardLight: {
+    backgroundColor: '#F8F8F8',
+    borderColor: '#E0E0E0',
+  },
+  clueItemInfo: {
+    flex: 1,
+    marginRight: 10,
+  },
+  clueDistanceTag: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#FF6B35',
+    marginBottom: 2,
+  },
+  clueItemText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  deleteClueBtn: {
+    padding: 6,
+  },
+  addClueForm: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+  },
+  addFormDark: {
+    backgroundColor: '#FF6B3508',
+    borderColor: '#FF6B3520',
+  },
+  addFormLight: {
+    backgroundColor: '#FFF8F5',
+    borderColor: '#FFE0D0',
+  },
+  addClueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  addClueDistInput: {
+    width: 140,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 13,
+  },
+  addClueMetersText: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  addClueTextArea: {
+    height: 60,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    fontSize: 13,
+    textAlignVertical: 'top',
+  },
+  addClueSubmitBtn: {
+    backgroundColor: '#FF6B35',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 40,
+    borderRadius: 8,
+  },
+  addClueSubmitBtnText: {
+    color: '#0F0F0F',
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
 });

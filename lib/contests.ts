@@ -106,6 +106,7 @@ export async function createContest(
     radius: formData.radius,
     creator_id: creatorId,
     status: 'active', // Active immediately on publish
+    proximity_clues: formData.proximityClues || null,
   };
 
   console.log('Saving contest to Supabase database...', contestInsert);

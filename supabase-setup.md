@@ -108,7 +108,8 @@ create table public.contests (
   status text default 'active' check (status in ('draft', 'active', 'completed', 'cancelled')),
   max_participants int default 10 check (max_participants between 2 and 100),
   expires_at timestamptz default (now() + interval '24 hours'),
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  proximity_clues jsonb
 );
 
 -- 2. Enable Row Level Security (RLS)
@@ -167,3 +168,6 @@ create policy "Allow users to update own participation"
   on public.contest_participants for update
   using (auth.uid() = user_id);
 ```
+
+
+alter table public.contests add column proximity_clues jsonb;
