@@ -171,3 +171,44 @@ create policy "Allow users to update own participation"
 
 
 alter table public.contests add column proximity_clues jsonb;
+
+### Step 7: Checkpoint Hunt — Schema Migration
+
+Run the following SQL in your Supabase SQL Editor to add checkpoint game mode support:
+
+```sql
+-- 1. Add game_type to contests (defaults to 'direct' for all existing hunts)
+ALTER TABLE public.contests
+  ADD COLUMN IF NOT EXISTS game_type text DEFAULT 'direct'
+    CHECK (game_type IN ('direct', 'checkpoint'));
+
+-- 2. Add checkpoints JSONB column (stores ordered array of checkpoint objects)
+ALTER TABLE public.contests
+  ADD COLUMN IF NOT EXISTS checkpoints jsonb DEFAULT NULL;
+
+-- 3. Add checkpoint traversal order
+ALTER TABLE public.contests
+  ADD COLUMN IF NOT EXISTS checkpoint_order text DEFAULT 'sequential'
+    CHECK (checkpoint_order IN ('sequential', 'any'));
+
+-- 4. Track per-player checkpoint progress in participants table
+ALTER TABLE public.contest_participants
+  ADD COLUMN IF NOT EXISTS checkpoint_progress jsonb DEFAULT '[]'::jsonb;
+```
+
+**Checkpoint object shape** (stored in `contests.checkpoints`):
+```json
+[
+  {
+    "order": 1,
+    "label": "Checkpoint 1",
+    "latitude": 12.345,
+    "longitude": 78.901,
+    "radius": 30,
+    "clue": "Look for the red door near the fountain",
+    "verificationType": "auto",
+    "arAnchorImageUrl": null,
+    "arText": null
+  }
+]
+```

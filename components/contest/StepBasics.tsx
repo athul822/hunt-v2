@@ -8,7 +8,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { Controller, Control, FieldErrors } from 'react-hook-form';
-import { DifficultyPicker } from './DifficultyPicker';
+import { GameTypePicker } from './GameTypePicker';
 import { ContestFormData } from '@/types/contest';
 
 interface StepBasicsProps {
@@ -63,21 +63,24 @@ export function StepBasics({ control, errors }: StepBasicsProps) {
         )}
       </View>
 
-      {/* Difficulty */}
+      {/* Game Type */}
       <View style={styles.fieldGroup}>
         <Text style={[styles.label, isDark ? styles.textWhite : styles.textBlack]}>
-          Difficulty <Text style={styles.required}>*</Text>
+          Game Type <Text style={styles.required}>*</Text>
+        </Text>
+        <Text style={[styles.sublabel, isDark ? styles.textMuted : styles.textMutedLight]}>
+          Choose how players find the treasure
         </Text>
         <Controller
           control={control}
-          name="difficulty"
-          rules={{ required: 'Select a difficulty' }}
+          name="game_type"
+          rules={{ required: 'Select a game type' }}
           render={({ field: { onChange, value } }) => (
-            <DifficultyPicker value={value} onChange={onChange} />
+            <GameTypePicker value={value as 'direct' | 'checkpoint'} onChange={onChange} />
           )}
         />
-        {errors.difficulty && (
-          <Text style={styles.error}>{(errors.difficulty.message as string)}</Text>
+        {errors.game_type && (
+          <Text style={styles.error}>{(errors.game_type.message as string)}</Text>
         )}
       </View>
 
@@ -161,7 +164,11 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    marginBottom: 8,
+    marginBottom: 4,
+  },
+  sublabel: {
+    fontSize: 11,
+    marginBottom: 10,
   },
   required: {
     color: '#FF3B30',
@@ -241,3 +248,4 @@ const styles = StyleSheet.create({
   textMuted: { color: '#8E8E93' },
   textMutedLight: { color: '#666666' },
 });
+

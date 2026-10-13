@@ -310,14 +310,12 @@ export default function ContestDetailScreen() {
             </Text>
             <View style={[
               styles.difficultyBadge,
-              contest.difficulty === 'easy' ? styles.diffEasy :
-              contest.difficulty === 'medium' ? styles.diffMedium : styles.diffHard
+              contest.game_type === 'checkpoint' ? styles.diffCheckpoint : styles.diffDirect,
             ]}>
               <Text style={[styles.diffText,
-                contest.difficulty === 'easy' ? { color: '#34C759' } :
-                contest.difficulty === 'medium' ? { color: '#FF9500' } : { color: '#FF3B30' }
+                { color: contest.game_type === 'checkpoint' ? '#34C759' : '#FF6B35' }
               ]}>
-                {contest.difficulty?.toUpperCase()}
+                {contest.game_type === 'checkpoint' ? '🗺️ CHECKPOINT' : '🏴\u200D☠️ DIRECT'}
               </Text>
             </View>
           </View>
@@ -343,6 +341,18 @@ export default function ContestDetailScreen() {
               </Text>
               <Text style={styles.statLabel}>Verification</Text>
             </View>
+
+            {contest.game_type === 'checkpoint' && (
+              <View style={[styles.statItem, isDark ? styles.cardDark : styles.cardLight]}>
+                <Ionicons name="git-commit-outline" size={20} color="#34C759" />
+                <Text style={[styles.statVal, isDark ? styles.textWhite : styles.textBlack]}>
+                  {(contest.checkpoints || []).length} stops
+                </Text>
+                <Text style={styles.statLabel}>
+                  {contest.checkpoint_order === 'any' ? 'Free Roam' : 'Sequential'}
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* Clue and details */}
@@ -351,12 +361,17 @@ export default function ContestDetailScreen() {
               <View style={styles.clueHeader}>
                 <Ionicons name="key" size={20} color="#FF6B35" />
                 <Text style={[styles.clueTitle, isDark ? styles.textWhite : styles.textBlack]}>
-                  Your Clue
+                  {contest.game_type === 'checkpoint' ? 'Starting Clue' : 'Your Clue'}
                 </Text>
               </View>
               <Text style={[styles.clueText, isDark ? styles.textWhite : styles.textBlack]}>
                 {contest.clue}
               </Text>
+              {contest.game_type === 'checkpoint' && (
+                <Text style={[styles.clueSubtext, isDark ? { color: '#8E8E93' } : { color: '#666' }]}>
+                  Follow the checkpoint trail to unlock the path to the treasure 🗺️
+                </Text>
+              )}
             </View>
           ) : (
             <View style={[styles.lockCard, isDark ? styles.cardDark : styles.cardLight]}>
@@ -576,15 +591,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-  diffEasy: {
-    backgroundColor: '#34C75920',
-  },
-  diffMedium: {
-    backgroundColor: '#FF950020',
-  },
-  diffHard: {
-    backgroundColor: '#FF3B3020',
-  },
+  diffDirect: { backgroundColor: '#FF6B3520' },
+  diffCheckpoint: { backgroundColor: '#34C75920' },
+  diffEasy: { backgroundColor: '#34C75920' },
+  diffMedium: { backgroundColor: '#FF950020' },
+  diffHard: { backgroundColor: '#FF3B3020' },
   diffText: {
     fontSize: 10,
     fontWeight: 'bold',
@@ -648,6 +659,12 @@ const styles = StyleSheet.create({
   clueText: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  clueSubtext: {
+    fontSize: 11,
+    marginTop: 8,
+    lineHeight: 16,
+    fontStyle: 'italic',
   },
   lockCard: {
     borderRadius: 16,

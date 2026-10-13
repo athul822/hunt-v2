@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { ContestFormData } from '@/types/contest';
+import { ContestFormData, Checkpoint, computeDifficulty } from '@/types/contest';
 
 /**
  * Uploads an image file to freeimage.host for testing.
@@ -13,13 +13,10 @@ export async function uploadImage(sourceData: string): Promise<string> {
 
   let base64Data = sourceData;
 
-  // Check if it's already a base64 payload or a file URI
   if (base64Data.startsWith('data:') || (!base64Data.startsWith('file:') && !base64Data.startsWith('content:'))) {
-    // Strip headers if they exist
     base64Data = base64Data.replace(/^data:image\/\w+;base64,/, '');
   } else {
-    // Fallback: If it's a file URI, try to convert it (might fail on some environments due to ArrayBuffer support)
-    console.log('Falling back to local file URI fetch for source data:', sourceData.substring(0, 50));
+    console.log('Falling back to local file URI fetch:', sourceData.substring(0, 50));
     const response = await fetch(base64Data);
     const blob = await response.blob();
     const base64Image = await new Promise<string>((resolve, reject) => {
@@ -31,38 +28,32 @@ export async function uploadImage(sourceData: string): Promise<string> {
     base64Data = base64Image.replace(/^data:image\/\w+;base64,/, '');
   }
 
-  // Build FormData
   const formData = new FormData();
   formData.append('key', apiKey);
   formData.append('source', base64Data);
   formData.append('format', 'json');
 
-  // Post request to freeimage.host
   const uploadResponse = await fetch(apiUrl, {
     method: 'POST',
     body: formData,
-    headers: {
-      'Accept': 'application/json',
-    },
+    headers: { 'Accept': 'application/json' },
   });
 
   if (!uploadResponse.ok) {
     const errorText = await uploadResponse.text();
-    console.error('Freeimage upload failed with status:', uploadResponse.status, errorText);
+    console.error('Freeimage upload failed:', uploadResponse.status, errorText);
     throw new Error(`Failed to upload image: ${uploadResponse.statusText}`);
   }
 
   const result = await uploadResponse.json();
-  if (result && result.image && result.image.url) {
-    return result.image.url;
-  } else {
-    console.error('Freeimage response format invalid:', result);
-    throw new Error('Invalid upload response format from image host');
-  }
+  if (result?.image?.url) return result.image.url;
+  console.error('Freeimage response format invalid:', result);
+  throw new Error('Invalid upload response format from image host');
 }
 
 /**
  * Saves a new contest in the Supabase contests table.
+ * Handles image uploads for treasure photo, main AR anchor, and per-checkpoint AR anchors.
  */
 export async function createContest(
   formData: ContestFormData,
@@ -73,24 +64,50 @@ export async function createContest(
   if (!formData.latitude || !formData.longitude) throw new Error('Treasure coordinates are required');
   if (!formData.searchLatitude || !formData.searchLongitude) throw new Error('Search center coordinates are required');
 
-  // 1. Upload the treasure photo (using base64 string primarily)
+  // 1. Upload treasure photo
   console.log('Uploading treasure photo...');
   const treasurePhotoUrl = await uploadImage(formData.treasurePhotoBase64 || formData.treasurePhotoUri);
 
-  // 2. Upload the Scan Target Photo if validationType is 'ar'
+  // 2. Upload main AR anchor image (if direct hunt with AR validation)
   let arAnchorImageUrl: string | undefined;
   if (formData.validationType === 'ar') {
     const targetSource = formData.arAnchorImageBase64 || formData.arAnchorImageUri;
     if (targetSource) {
-      console.log('Uploading scan target photo...');
+      console.log('Uploading main AR anchor photo...');
       arAnchorImageUrl = await uploadImage(targetSource);
     }
   }
 
-  // 3. Map form values to database column structure
+  // 3. Upload per-checkpoint AR anchor images (checkpoint hunt only)
+  let resolvedCheckpoints: Checkpoint[] | undefined;
+  if (formData.game_type === 'checkpoint' && formData.checkpoints?.length) {
+    console.log('Uploading checkpoint AR images...');
+    resolvedCheckpoints = await Promise.all(
+      formData.checkpoints.map(async (cp) => {
+        if (cp.verificationType === 'ar') {
+          const src = cp.arAnchorImageBase64 || cp.arAnchorImageUri;
+          if (src) {
+            const url = await uploadImage(src);
+            return { ...cp, arAnchorImageUrl: url, arAnchorImageUri: undefined, arAnchorImageBase64: undefined };
+          }
+        }
+        // Strip local fields before saving
+        const { arAnchorImageUri, arAnchorImageBase64, ...rest } = cp;
+        return rest;
+      })
+    );
+  }
+
+  // 4. Auto-compute difficulty from creator choices
+  const difficulty = computeDifficulty(formData);
+
+  // 5. Build DB payload
   const contestInsert = {
     name: formData.name,
-    difficulty: formData.difficulty.toLowerCase(),
+    difficulty,
+    game_type: formData.game_type,
+    checkpoint_order: formData.game_type === 'checkpoint' ? (formData.checkpointOrder ?? 'sequential') : null,
+    checkpoints: resolvedCheckpoints ?? null,
     max_participants: formData.maxParticipants,
     clue: formData.clue,
     validation_type: formData.validationType,
@@ -105,11 +122,11 @@ export async function createContest(
     search_longitude: formData.searchLongitude,
     radius: formData.radius,
     creator_id: creatorId,
-    status: 'active', // Active immediately on publish
+    status: 'active',
     proximity_clues: formData.proximityClues || null,
   };
 
-  console.log('Saving contest to Supabase database...', contestInsert);
+  console.log('Saving contest to Supabase...', { name: contestInsert.name, game_type: contestInsert.game_type });
   const { data, error } = await supabase
     .from('contests')
     .insert([contestInsert])

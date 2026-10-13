@@ -153,6 +153,15 @@ export default function ContestPlayScreen() {
   const [arModalVisible, setArModalVisible] = useState(false);
   const [successModalVisible, setSuccessModalVisible] = useState(false);
 
+  // ── Checkpoint Hunt state ─────────────────────────────────────────────
+  const [checkpointProgress, setCheckpointProgress] = useState<number[]>([]); // completed order numbers
+  const [allCheckpointsDone, setAllCheckpointsDone] = useState(false);         // unlocks treasure phase
+  const [cpUnlockModal, setCpUnlockModal] = useState(false);                   // clue reveal popup
+  const [cpUnlockedClue, setCpUnlockedClue] = useState('');                    // text shown in popup
+  const [cpArModalVisible, setCpArModalVisible] = useState(false);             // AR scanner for checkpoint
+  const [cpArTarget, setCpArTarget] = useState<any>(null);                     // checkpoint being AR-scanned
+  const cpUnlockTriggered = useRef<Set<number>>(new Set());                    // prevent double-trigger
+
   // Animated shared values for bottom sheets
   const detectorTranslateY = useSharedValue(SCREEN_HEIGHT);
   const journalTranslateY = useSharedValue(SCREEN_HEIGHT);
@@ -210,6 +219,13 @@ export default function ContestPlayScreen() {
       }
 
       setParticipant(partData);
+      // Hydrate checkpoint progress from participant record
+      const progress: number[] = partData.checkpoint_progress || [];
+      setCheckpointProgress(progress);
+      const allCps: any[] = contestData?.checkpoints || [];
+      if (allCps.length > 0 && allCps.every((cp: any) => progress.includes(cp.order))) {
+        setAllCheckpointsDone(true);
+      }
 
       // Auto update status to 'playing' if currently 'joined'
       if (partData.status === 'joined') {
@@ -294,44 +310,100 @@ export default function ContestPlayScreen() {
 
     // 1. Distance to hidden treasure
     const distToTreasure = calculateHaversineDistance(
-      userCoords.latitude,
-      userCoords.longitude,
-      contest.latitude,
-      contest.longitude
+      userCoords.latitude, userCoords.longitude,
+      contest.latitude, contest.longitude
     );
     setDistanceToTreasure(distToTreasure);
 
-    // 2. Distance to boundary edge
+    // 2. Distance to search zone boundary
     const distToCenter = calculateHaversineDistance(
-      userCoords.latitude,
-      userCoords.longitude,
-      contest.search_latitude,
-      contest.search_longitude
+      userCoords.latitude, userCoords.longitude,
+      contest.search_latitude, contest.search_longitude
     );
     const distToEdge = Math.max(0, distToCenter - contest.radius);
     setDistanceToEdge(distToEdge);
 
-    // 3. Dynamic Sonar Pulse Animation & Haptics
-    const config = getTemperatureConfig(distToTreasure, contest.radius);
+    // 3. Dynamic Sonar Pulse Animation & Haptics (based on effective target)
+    const effectiveDist = distToTreasure;
+    const config = getTemperatureConfig(effectiveDist, contest.radius);
 
-    // Vibrate device if player is in Hot/Very Hot state
     const maxReference = contest.radius * 2;
     const distancePercentage = (distToTreasure / maxReference) * 100;
     if (distancePercentage <= 15) {
       Vibration.vibrate(distancePercentage <= 5 ? [0, 80] : 40);
     }
 
-    // Trigger radar sonar pulse repeat
     pulseValue.value = 1;
     pulseValue.value = withRepeat(
-      withTiming(1.4, {
-        duration: config.pulseDuration,
-        easing: Easing.out(Easing.ease),
-      }),
-      -1, // Infinite loop
-      false // Sonar effect: don't reverse, restart from scale 1.0
+      withTiming(1.4, { duration: config.pulseDuration, easing: Easing.out(Easing.ease) }),
+      -1, false
     );
   }, [userCoords, contest, pulseValue]);
+
+  // ── Checkpoint proximity detection ─────────────────────────────────────
+  useEffect(() => {
+    if (!userCoords || !contest || contest.game_type !== 'checkpoint' || allCheckpointsDone) return;
+
+    const checkpoints: any[] = contest.checkpoints || [];
+    const isSequential = contest.checkpoint_order !== 'any';
+
+    // Determine which checkpoints are currently reachable
+    const reachable = isSequential
+      ? checkpoints.filter(cp => !checkpointProgress.includes(cp.order)).slice(0, 1) // only next one
+      : checkpoints.filter(cp => !checkpointProgress.includes(cp.order)); // all uncompleted
+
+    for (const cp of reachable) {
+      if (cpUnlockTriggered.current.has(cp.order)) continue;
+      const dist = calculateHaversineDistance(
+        userCoords.latitude, userCoords.longitude, cp.latitude, cp.longitude
+      );
+      if (dist <= cp.radius) {
+        cpUnlockTriggered.current.add(cp.order);
+        if (cp.verificationType === 'ar') {
+          // Register AR target for this checkpoint and prompt user
+          try {
+            ViroARTrackingTargets.createTargets({
+              cpAnchorImage: {
+                source: { uri: cp.arAnchorImageUrl },
+                orientation: 'Up',
+                physicalWidth: 0.2,
+              },
+            });
+          } catch (e) { console.log('CP AR target registration error', e); }
+          setCpArTarget(cp);
+          // Show small nudge — user must tap HUD button to open AR
+          Vibration.vibrate([0, 120, 80, 120]);
+        } else {
+          // Auto-unlock
+          Vibration.vibrate([0, 100, 80, 100]);
+          setCpUnlockedClue(cp.clue);
+          setCpUnlockModal(true);
+          markCheckpointComplete(cp.order);
+        }
+        break; // process one at a time
+      }
+    }
+  }, [userCoords, contest, checkpointProgress, allCheckpointsDone]);
+
+  // ── markCheckpointComplete ─────────────────────────────────────────────
+  const markCheckpointComplete = async (order: number) => {
+    const updated = [...checkpointProgress, order];
+    setCheckpointProgress(updated);
+    const allCps: any[] = contest?.checkpoints || [];
+    if (allCps.length > 0 && allCps.every(cp => updated.includes(cp.order))) {
+      setAllCheckpointsDone(true);
+    }
+    // Persist progress to Supabase
+    try {
+      await supabase
+        .from('contest_participants')
+        .update({ checkpoint_progress: updated })
+        .eq('contest_id', id)
+        .eq('user_id', profile?.id);
+    } catch (e) {
+      console.error('Failed to save checkpoint progress', e);
+    }
+  };
 
   // Metal Detector Drawer controls
   const handleOpenMetalDetector = () => {
@@ -457,6 +529,43 @@ export default function ContestPlayScreen() {
     );
   };
 
+  // Checkpoint AR Scene — scans the checkpoint's anchor image
+  const CpARScene = () => {
+    const [cpStatusText, setCpStatusText] = useState('Aim camera at the checkpoint target...');
+
+    const handleCpAnchorFound = async () => {
+      setCpStatusText('✓ Checkpoint Found!');
+      if (cpArTarget) {
+        markCheckpointComplete(cpArTarget.order);
+        setTimeout(() => {
+          setCpArModalVisible(false);
+          setCpArTarget(null);
+          setCpUnlockedClue(cpArTarget.clue);
+          setCpUnlockModal(true);
+        }, 1000);
+      }
+    };
+
+    return (
+      <ViroARScene>
+        <ViroARImageMarker target="cpAnchorImage" onAnchorFound={handleCpAnchorFound}>
+          <ViroAmbientLight color="#ffffff" intensity={200} />
+          <ViroText
+            text="CHECKPOINT ✓"
+            scale={[0.15, 0.15, 0.15]}
+            position={[0, 0.05, 0]}
+            style={{ fontSize: 24, color: '#34C759', textAlign: 'center' }}
+          />
+        </ViroARImageMarker>
+        <ViroText
+          text={cpStatusText}
+          position={[0, 0, -1]}
+          style={{ fontSize: 18, color: '#ffffff', textAlign: 'center' }}
+        />
+      </ViroARScene>
+    );
+  };
+
   // Helper values
   const isOutOfZone = !!(distanceToEdge && distanceToEdge > 0);
   const isNearTarget = !!(distanceToTreasure && distanceToTreasure <= (contest?.radius * 0.15)); // Within 15% distance
@@ -561,6 +670,37 @@ export default function ContestPlayScreen() {
               </View>
             </Marker>
           )}
+
+          {/* Checkpoint Hunt: numbered checkpoint markers */}
+          {contest.game_type === 'checkpoint' && (contest.checkpoints || []).map((cp: any) => {
+            const isDone = checkpointProgress.includes(cp.order);
+            const isActive = !isDone && (
+              contest.checkpoint_order === 'any' ||
+              (contest.checkpoints || []).findIndex((c: any) => !checkpointProgress.includes(c.order)) === (contest.checkpoints || []).indexOf(cp)
+            );
+            return (
+              <Marker key={cp.order} coordinate={{ latitude: cp.latitude, longitude: cp.longitude }} anchor={{ x: 0.5, y: 0.5 }}>
+                <View style={[
+                  styles.cpMapPin,
+                  isDone ? styles.cpPinDone : isActive ? styles.cpPinActive : styles.cpPinLocked,
+                ]}>
+                  {isDone
+                    ? <Ionicons name="checkmark" size={14} color="#FFF" />
+                    : <Text style={styles.cpMapPinText}>{cp.order}</Text>
+                  }
+                </View>
+              </Marker>
+            );
+          })}
+
+          {/* Checkpoint Hunt: treasure pin visible only after all checkpoints done */}
+          {contest.game_type === 'checkpoint' && allCheckpointsDone && isCompleted && (
+            <Marker coordinate={{ latitude: contest.latitude, longitude: contest.longitude }} anchor={{ x: 0.5, y: 0.5 }}>
+              <View style={styles.completedMarker}>
+                <Ionicons name="trophy" size={20} color="#0F0F0F" />
+              </View>
+            </Marker>
+          )}
         </MapView>
 
         {/* Warning Toast (Out of Play Zone) */}
@@ -578,14 +718,22 @@ export default function ContestPlayScreen() {
 
         {/* HUD Overlay Action Buttons */}
         <View style={styles.hudContainer}>
+          {/* 0. Checkpoint AR scan button — shown when player is near an AR checkpoint */}
+          {!isCompleted && !isOutOfZone && cpArTarget && (
+            <TouchableOpacity
+              onPress={() => setCpArModalVisible(true)}
+              style={[styles.hudBtnCircle, { backgroundColor: isBlinking ? '#34C759' : '#28A747', marginBottom: 14 }]}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="scan-circle-outline" size={28} color="#FFF" />
+            </TouchableOpacity>
+          )}
+
           {/* 1. AR scanner verification trigger button */}
-          {!isCompleted && !isOutOfZone && isNearTarget && isArEnabled && (
+          {!isCompleted && !isOutOfZone && isNearTarget && isArEnabled && (allCheckpointsDone || contest.game_type === 'direct') && (
             <TouchableOpacity
               onPress={() => setArModalVisible(true)}
-              style={[
-                styles.hudBtnCircle,
-                { backgroundColor: isBlinking ? '#FF6B35' : '#E0531D', marginBottom: 14 }
-              ]}
+              style={[styles.hudBtnCircle, { backgroundColor: isBlinking ? '#FF6B35' : '#E0531D', marginBottom: 14 }]}
               activeOpacity={0.8}
             >
               <Ionicons name="scan" size={28} color="#0F0F0F" />
@@ -753,8 +901,56 @@ export default function ContestPlayScreen() {
                   })()}
                 </View>
 
-                {/* Proximity Clues List */}
-                {contest.proximity_clues && contest.proximity_clues.length > 0 && (
+                {/* Checkpoint Trail (checkpoint mode) */}
+                {contest.game_type === 'checkpoint' && (
+                  <View style={[styles.journalSection, { marginTop: 24 }]}>
+                    <Text style={styles.journalSectionHeading}>📍 Checkpoint Trail</Text>
+                    {(contest.checkpoints || []).map((cp: any) => {
+                      const isDone = checkpointProgress.includes(cp.order);
+                      const isSequential = contest.checkpoint_order !== 'any';
+                      const completedCount = checkpointProgress.length;
+                      const isAccessible = !isSequential || cp.order === completedCount + 1;
+                      return (
+                        <View key={cp.order} style={[styles.proximityClueCard,
+                          isDone ? styles.pClueUnlocked : isAccessible ? styles.pClueActive : styles.pClueLocked
+                        ]}>
+                          <View style={styles.proximityClueHeader}>
+                            <Ionicons
+                              name={isDone ? 'checkmark-circle' : isAccessible ? 'radio-button-on' : 'lock-closed'}
+                              size={16}
+                              color={isDone ? '#34C759' : isAccessible ? '#FF6B35' : '#8E8E93'}
+                            />
+                            <Text style={[styles.proximityDistanceText,
+                              { color: isDone ? '#34C759' : isAccessible ? '#FF6B35' : '#8E8E93' }
+                            ]}>
+                              {cp.label} {cp.verificationType === 'ar' ? '· AR Scan' : '· Auto'}
+                            </Text>
+                          </View>
+                          <Text style={[styles.proximityClueContentText,
+                            isDone ? { color: '#5D2906' } : { color: '#8E8E93', fontStyle: 'italic' }
+                          ]}>
+                            {isDone ? cp.clue : isAccessible ? 'Get within ' + cp.radius + 'm to unlock this clue...' : '🔒 Complete previous checkpoints first'}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                    {/* Final treasure row */}
+                    <View style={[styles.proximityClueCard, allCheckpointsDone ? styles.pClueUnlocked : styles.pClueLocked]}>
+                      <View style={styles.proximityClueHeader}>
+                        <Ionicons name={allCheckpointsDone ? 'trophy' : 'lock-closed'} size={16} color={allCheckpointsDone ? '#FFD700' : '#8E8E93'} />
+                        <Text style={[styles.proximityDistanceText, { color: allCheckpointsDone ? '#FFD700' : '#8E8E93' }]}>
+                          Final Treasure 🏴‍☠️
+                        </Text>
+                      </View>
+                      <Text style={[styles.proximityClueContentText, { color: allCheckpointsDone ? '#5D2906' : '#8E8E93', fontStyle: allCheckpointsDone ? 'normal' : 'italic' }]}>
+                        {allCheckpointsDone ? 'All checkpoints cleared! Find the treasure and verify it!' : 'Complete all checkpoints to unlock the treasure location.'}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
+                {/* Proximity Clues List (direct mode only) */}
+                {contest.game_type !== 'checkpoint' && contest.proximity_clues && contest.proximity_clues.length > 0 && (
                   <View style={[styles.journalSection, { marginTop: 24 }]}>
                     <Text style={styles.journalSectionHeading}>📍 Proximity Updates</Text>
                     {contest.proximity_clues.map((item: any, idx: number) => {
@@ -804,6 +1000,42 @@ export default function ContestPlayScreen() {
               onPress={() => setArModalVisible(false)}
               activeOpacity={0.7}
             >
+              <Ionicons name="close" size={28} color="#FFFFFF" />
+            </TouchableOpacity>
+          </SafeAreaView>
+        </Modal>
+      )}
+
+      {/* Checkpoint Clue Unlock Modal */}
+      <Modal animationType="fade" transparent visible={cpUnlockModal} onRequestClose={() => setCpUnlockModal(false)}>
+        <View style={styles.successOverlay}>
+          <View style={[styles.successContent, isDark ? styles.wtDark : styles.wtLight]}>
+            <View style={[styles.trophyWrapper, { backgroundColor: '#34C75920' }]}>
+              <Ionicons name="checkmark-circle" size={56} color="#34C759" />
+            </View>
+            <Text style={[styles.successTitle, isDark ? styles.textWhite : styles.textBlack]}>
+              Checkpoint Unlocked! 🎉
+            </Text>
+            <Text style={[styles.successDesc, isDark ? styles.textMuted : styles.textMutedLight]}>
+              {cpUnlockedClue}
+            </Text>
+            <TouchableOpacity
+              style={[styles.successActionBtn, { backgroundColor: '#34C759' }]}
+              onPress={() => setCpUnlockModal(false)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.successActionBtnText}>Got It — Keep Going!</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Checkpoint AR Scanner Modal */}
+      {cpArModalVisible && cpArTarget && (
+        <Modal animationType="slide" transparent={false} visible={cpArModalVisible} onRequestClose={() => setCpArModalVisible(false)}>
+          <SafeAreaView style={styles.arModalContainer}>
+            <ViroARSceneNavigator autofocus initialScene={{ scene: CpARScene }} style={{ flex: 1 }} />
+            <TouchableOpacity style={styles.arCloseBtn} onPress={() => setCpArModalVisible(false)} activeOpacity={0.7}>
               <Ionicons name="close" size={28} color="#FFFFFF" />
             </TouchableOpacity>
           </SafeAreaView>
@@ -1176,11 +1408,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFBF0',
     borderColor: '#DAA520',
   },
+  pClueActive: {
+    backgroundColor: '#FFF4EE',
+    borderColor: '#FF6B35',
+  },
   pClueLocked: {
     backgroundColor: '#ECE7DB',
     borderColor: '#D3D3A4',
     opacity: 0.8,
   },
+  // Checkpoint map pins
+  cpMapPin: {
+    width: 30, height: 30, borderRadius: 15,
+    borderWidth: 2, borderColor: '#FFF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  cpPinActive: { backgroundColor: '#FF6B35' },
+  cpPinDone: { backgroundColor: '#34C759' },
+  cpPinLocked: { backgroundColor: '#8E8E93' },
+  cpMapPinText: { color: '#FFF', fontWeight: 'bold', fontSize: 12 },
   proximityClueHeader: {
     flexDirection: 'row',
     alignItems: 'center',
