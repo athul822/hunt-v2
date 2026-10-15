@@ -59,7 +59,7 @@ export default function LoginScreen() {
         
         // Check if session is active or email confirmation is required
         if (data.session) {
-          Alert.alert('Registration Successful', 'Welcome to HUNT!');
+          Alert.alert('Registration Successful', 'Welcome to MyTB!');
         } else {
           Alert.alert(
             'Verification Required',
@@ -91,8 +91,8 @@ export default function LoginScreen() {
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.headerContainer}>
-            <Text style={styles.logoEmoji}>🏴‍☠️</Text>
-            <Text style={styles.logoText}>HUNT</Text>
+            <Text style={styles.logoEmoji}>📦</Text>
+            <Text style={styles.logoText}>MyTB</Text>
             <Text style={styles.subtitle}>Discover Hidden Treasures in AR</Text>
           </View>
 
