@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
   ActivityIndicator,
   useColorScheme,
   Dimensions,
@@ -12,7 +11,6 @@ import {
   Modal,
 } from 'react-native';
 import { Controller, Control, FieldErrors } from 'react-hook-form';
-import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import MapView, { Marker, Circle } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
@@ -88,7 +86,6 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
   const searchLatitude = watch('searchLatitude');
   const searchLongitude = watch('searchLongitude');
   const radius = watch('radius') || 500;
-  const treasurePhotoUri = watch('treasurePhotoUri');
 
   const mapRef = useRef<MapView>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -191,28 +188,7 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
     }
   }, []);
 
-  const handleTakePhoto = async () => {
-    try {
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') {
-        alert('Camera permission is required to take a photo.');
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        quality: 0.8,
-        base64: true,
-      });
 
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        setValue('treasurePhotoUri', result.assets[0].uri);
-        setValue('treasurePhotoBase64', result.assets[0].base64 || undefined);
-      }
-    } catch (err) {
-      console.log('Camera error:', err);
-    }
-  };
 
   return (
     <View style={styles.container}>
@@ -369,45 +345,7 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
         </View>
       </View>
 
-      {/* Image Picker Section */}
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, isDark ? styles.textWhite : styles.textBlack]}>
-          Treasure Photo <Text style={styles.required}>*</Text>
-        </Text>
-        <Text style={[styles.hint, isDark ? styles.textMuted : styles.textMutedLight]}>
-          A picture of the physical spot where the treasure/code is hidden.
-        </Text>
 
-        {treasurePhotoUri ? (
-          <View style={styles.photoPreviewContainer}>
-            <Image source={{ uri: treasurePhotoUri }} style={styles.photoPreview} />
-            <TouchableOpacity
-              style={styles.removePhotoBtn}
-              onPress={() => setValue('treasurePhotoUri', undefined)}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="close" size={20} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <TouchableOpacity
-            style={[styles.singlePhotoButton, isDark ? styles.photoBtnDark : styles.photoBtnLight]}
-            onPress={handleTakePhoto}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="camera" size={28} color="#FF6B35" />
-            <Text style={[styles.singlePhotoBtnText, isDark ? styles.textWhite : styles.textBlack]}>
-              Launch Camera
-            </Text>
-            <Text style={[styles.singlePhotoBtnSub, isDark ? styles.textMuted : styles.textMutedLight]}>
-              Take a live photo of the hidden treasure spot
-            </Text>
-          </TouchableOpacity>
-        )}
-        {errors.treasurePhotoUri && (
-          <Text style={styles.error}>Treasure photo is required</Text>
-        )}
-      </View>
 
       {/* Walkthrough Instructions Modal */}
       {walkthroughVisible && (
@@ -469,13 +407,13 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
               {activeSlide === 2 && (
                 <View style={styles.wtSlide}>
                   <View style={{ transform: [{ scale: 1.4 }], marginBottom: 24, marginTop: 10 }}>
-                    <Ionicons name="camera" size={36} color="#FF6B35" />
+                    <Ionicons name="radio-outline" size={36} color="#FF6B35" />
                   </View>
                   <Text style={[styles.wtTitle, isDark ? styles.textWhite : styles.textBlack]}>
-                    Live Camera Verification
+                    Search Radius Zone
                   </Text>
                   <Text style={[styles.wtDesc, isDark ? styles.textMuted : styles.textMutedLight]}>
-                    You must snap a live photo of the hidden treasure spot using your camera. Photos from the gallery are not allowed.
+                    Configure how wide the search area will be. Explorers receive a circle of this radius to search for your treasure.
                   </Text>
                 </View>
               )}
@@ -657,58 +595,7 @@ const styles = StyleSheet.create({
   radiusChipTextSelected: {
     color: '#FF6B35',
     fontWeight: 'bold',
-  },
-  photoPreviewContainer: {
-    height: 180,
-    borderRadius: 16,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  photoPreview: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  removePhotoBtn: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  singlePhotoButton: {
-    paddingVertical: 20,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderStyle: 'dashed',
-    gap: 4,
-  },
-  singlePhotoBtnText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginTop: 6,
-  },
-  singlePhotoBtnSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  photoBtnDark: {
-    backgroundColor: '#1E1E1E',
-    borderColor: '#333333',
-  },
-  photoBtnLight: {
-    backgroundColor: '#F8F8F8',
-    borderColor: '#E0E0E0',
-  },
-  photoBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
+
   },
   labelRow: {
     flexDirection: 'row',

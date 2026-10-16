@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StepBasics } from '@/components/contest/StepBasics';
 import { StepLocation } from '@/components/contest/StepLocation';
+import { StepTreasurePhoto } from '@/components/contest/StepTreasurePhoto';
 import { StepCheckpoints } from '@/components/contest/StepCheckpoints';
 import { StepClue } from '@/components/contest/StepClue';
 import { StepReview } from '@/components/contest/StepReview';
@@ -28,15 +29,16 @@ import { createContest } from '@/lib/contests';
 /** Build steps array based on game type */
 function buildSteps(gameType: 'direct' | 'checkpoint') {
   const base = [
-    { key: 'basics', label: 'Basics', emoji: '📋' },
+    { key: 'basics', label: 'Format', emoji: '🎯' },
     { key: 'location', label: 'Location', emoji: '📍' },
+    { key: 'photo', label: 'Photo', emoji: '📸' },
   ];
   if (gameType === 'checkpoint') {
-    base.push({ key: 'checkpoints', label: 'Checkpoints', emoji: '🗺️' });
+    base.push({ key: 'checkpoints', label: 'Points', emoji: '🗺️' });
   }
   base.push(
-    { key: 'clue', label: 'Clue & Code', emoji: '🔑' },
-    { key: 'review', label: 'Review', emoji: '✅' },
+    { key: 'clue', label: 'Clue', emoji: '🔑' },
+    { key: 'review', label: 'Review', emoji: '🏆' },
   );
   return base;
 }
@@ -89,8 +91,11 @@ export default function CreateContestScreen() {
       case 'location': {
         const lat = watch('latitude');
         const lng = watch('longitude');
+        return !!lat && !!lng;
+      }
+      case 'photo': {
         const photo = watch('treasurePhotoUri');
-        return !!lat && !!lng && !!photo;
+        return !!photo;
       }
       case 'checkpoints': {
         const cps = watch('checkpoints') || [];
@@ -128,13 +133,22 @@ export default function CreateContestScreen() {
       case 'location': {
         const lat = watch('latitude');
         const lng = watch('longitude');
+        if (!lat || !lng) {
+          setError('latitude', { type: 'required', message: 'Please drop a pin on the map' });
+          return;
+        }
+        clearErrors('latitude');
+        setCurrentStep((p) => p + 1);
+        break;
+      }
+      case 'photo': {
         const photo = watch('treasurePhotoUri');
-        let hasError = false;
-        if (!lat || !lng) { setError('latitude', { type: 'required', message: 'Please drop a pin on the map' }); hasError = true; }
-        else clearErrors('latitude');
-        if (!photo) { setError('treasurePhotoUri', { type: 'required', message: 'Treasure photo is required' }); hasError = true; }
-        else clearErrors('treasurePhotoUri');
-        if (!hasError) setCurrentStep((p) => p + 1);
+        if (!photo) {
+          setError('treasurePhotoUri', { type: 'required', message: 'Treasure photo is required' });
+          return;
+        }
+        clearErrors('treasurePhotoUri');
+        setCurrentStep((p) => p + 1);
         break;
       }
       case 'checkpoints': {
@@ -208,6 +222,8 @@ export default function CreateContestScreen() {
         return <StepBasics control={control} errors={errors} />;
       case 'location':
         return <StepLocation control={control} errors={errors} setValue={setValue} watch={watch} />;
+      case 'photo':
+        return <StepTreasurePhoto setValue={setValue} watch={watch} errors={errors} />;
       case 'checkpoints':
         return <StepCheckpoints control={control} errors={errors} setValue={setValue} watch={watch} />;
       case 'clue':
