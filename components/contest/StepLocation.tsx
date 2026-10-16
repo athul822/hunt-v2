@@ -14,6 +14,7 @@ import { Controller, Control, FieldErrors } from 'react-hook-form';
 import * as Location from 'expo-location';
 import MapView, { Marker, Circle } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
+import { RadiusSlider } from './RadiusSlider';
 import { ContestFormData } from '@/types/contest';
 
 interface StepLocationProps {
@@ -195,10 +196,10 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
       <View style={styles.heroSection}>
         <Text style={styles.heroEmoji}>📍</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
-          Location & Treasure
+          Location
         </Text>
         <Text style={[styles.heroSub, isDark ? styles.textMuted : styles.textMutedLight]}>
-          Your treasure location is locked to your current physical GPS position.
+          Lock your treasure GPS position and configure the explorer search radius.
         </Text>
       </View>
 
@@ -309,41 +310,14 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
         )}
       </View>
 
-      {/* Radius Selection */}
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, isDark ? styles.textWhite : styles.textBlack]}>
-          Search Area Radius: <Text style={styles.radiusValue}>{radius}m</Text>
-        </Text>
-        <Text style={[styles.hint, isDark ? styles.textMuted : styles.textMutedLight]}>
-          Hunters will be given a randomized search circle of this size.
-        </Text>
-        <View style={styles.radiusChips}>
-          {[100, 250, 500, 1000].map((val) => {
-            const isSelected = radius === val;
-            return (
-              <TouchableOpacity
-                key={val}
-                style={[
-                  styles.radiusChip,
-                  isDark ? styles.chipDark : styles.chipLight,
-                  isSelected && styles.radiusChipSelected,
-                ]}
-                onPress={() => handleRadiusChange(val)}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.radiusChipText,
-                    isSelected ? styles.radiusChipTextSelected : (isDark ? styles.textMuted : styles.textMutedLight),
-                  ]}
-                >
-                  {val >= 1000 ? `${val / 1000}km` : `${val}m`}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+      {/* Radius Selection Slider */}
+      <RadiusSlider
+        value={radius}
+        onChange={handleRadiusChange}
+        min={100}
+        max={1000}
+        step={50}
+      />
 
 
 
@@ -559,44 +533,7 @@ const styles = StyleSheet.create({
   searchCenterArrow: {
     borderTopColor: '#007AFF',
   },
-  radiusValue: {
-    color: '#FF6B35',
-    fontWeight: 'bold',
-  },
-  radiusChips: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-  },
-  radiusChip: {
-    flex: 1,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipDark: {
-    backgroundColor: '#1E1E1E',
-    borderColor: '#333333',
-  },
-  chipLight: {
-    backgroundColor: '#F8F8F8',
-    borderColor: '#E0E0E0',
-  },
-  radiusChipSelected: {
-    borderColor: '#FF6B35',
-    backgroundColor: '#FF6B3512',
-  },
-  radiusChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  radiusChipTextSelected: {
-    color: '#FF6B35',
-    fontWeight: 'bold',
 
-  },
   labelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
