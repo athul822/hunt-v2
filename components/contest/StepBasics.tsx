@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   useColorScheme,
 } from 'react-native';
@@ -24,43 +23,13 @@ export function StepBasics({ control, errors }: StepBasicsProps) {
     <View style={styles.container}>
       {/* Hero Emoji */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>🏴‍☠️</Text>
+        <Text style={styles.heroEmoji}>🎯</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
-          Name Your Hunt
+          Hunt Setup
         </Text>
         <Text style={[styles.heroSub, isDark ? styles.textMuted : styles.textMutedLight]}>
-          Give your treasure hunt a catchy name and set the challenge level
+          Choose your game format and participant limits to get started
         </Text>
-      </View>
-
-      {/* Contest Name */}
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, isDark ? styles.textWhite : styles.textBlack]}>
-          Hunt Name <Text style={styles.required}>*</Text>
-        </Text>
-        <Controller
-          control={control}
-          name="name"
-          rules={{
-            required: 'Hunt name is required',
-            minLength: { value: 3, message: 'At least 3 characters' },
-            maxLength: { value: 50, message: 'Maximum 50 characters' },
-          }}
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[styles.input, isDark ? styles.inputDark : styles.inputLight]}
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-              placeholder="e.g. Downtown Mystery Cache"
-              placeholderTextColor={isDark ? '#555' : '#AAA'}
-              maxLength={50}
-            />
-          )}
-        />
-        {errors.name && (
-          <Text style={styles.error}>{(errors.name.message as string)}</Text>
-        )}
       </View>
 
       {/* Game Type */}

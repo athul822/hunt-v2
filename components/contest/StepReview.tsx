@@ -1,16 +1,24 @@
-import React from 'react';
-import { View, Text, StyleSheet, Image, useColorScheme } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TextInput,
+  TouchableOpacity,
+  useColorScheme,
+} from 'react-native';
+import { Controller, Control, FieldErrors } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 import { ContestFormData, Checkpoint, computeDifficulty } from '@/types/contest';
+import { generateHuntSuggestions, fetchPlaceName } from '@/lib/huntSuggestions';
 
 interface StepReviewProps {
-  formData: Partial<ContestFormData> & {
-    name: string;
-    maxParticipants: number;
-    clue: string;
-    validationType: 'code' | 'ar';
-    game_type: 'direct' | 'checkpoint';
-  };
+  formData: Partial<ContestFormData>;
+  control: Control<ContestFormData>;
+  errors: FieldErrors<ContestFormData>;
+  setValue: (name: keyof ContestFormData, value: any, options?: any) => void;
+  watch: (name?: keyof ContestFormData) => any;
 }
 
 const DIFFICULTY_META = {
@@ -24,12 +32,55 @@ const GAME_TYPE_META = {
   checkpoint: { label: 'Checkpoint Hunt', emoji: '🗺️',  color: '#34C759' },
 };
 
-export function StepReview({ formData }: StepReviewProps) {
+export function StepReview({ formData, control, errors, setValue, watch }: StepReviewProps) {
   const isDark = useColorScheme() === 'dark';
+
+  const [placeName, setPlaceName] = useState<string | null>(null);
+  const [seed, setSeed] = useState(0);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+
+  const currentName = watch('name') || '';
+
+  // Reverse geocode GPS coordinates to obtain neighborhood/city/street name
+  useEffect(() => {
+    let isMounted = true;
+    async function resolveLocationName() {
+      if (formData.latitude && formData.longitude) {
+        const place = await fetchPlaceName(formData.latitude, formData.longitude);
+        if (isMounted && place) {
+          setPlaceName(place);
+        }
+      }
+    }
+    resolveLocationName();
+    return () => {
+      isMounted = false;
+    };
+  }, [formData.latitude, formData.longitude]);
+
+  // Compute name suggestions based on all selections (location, game mode, clues, checkpoints)
+  useEffect(() => {
+    const list = generateHuntSuggestions(formData, placeName, seed);
+    setSuggestions(list);
+
+    // Auto-prefill the top suggested name if the form has no name yet
+    const existingName = watch('name');
+    if ((!existingName || !existingName.trim()) && list.length > 0) {
+      setValue('name', list[0], { shouldValidate: true });
+    }
+  }, [placeName, seed, formData.game_type, formData.clue, formData.validationType, formData.checkpoints]);
+
+  const handleSelectSuggestion = (suggestion: string) => {
+    setValue('name', suggestion, { shouldValidate: true, shouldDirty: true });
+  };
+
+  const handleShuffle = () => {
+    setSeed((prev) => prev + 1);
+  };
 
   const difficulty = computeDifficulty(formData as ContestFormData);
   const diff = DIFFICULTY_META[difficulty];
-  const gt = GAME_TYPE_META[formData.game_type] || GAME_TYPE_META.direct;
+  const gt = GAME_TYPE_META[formData.game_type || 'direct'] || GAME_TYPE_META.direct;
   const isCheckpoint = formData.game_type === 'checkpoint';
   const checkpoints: Checkpoint[] = formData.checkpoints || [];
 
@@ -37,13 +88,114 @@ export function StepReview({ formData }: StepReviewProps) {
     <View style={styles.container}>
       {/* Hero */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>🎉</Text>
+        <Text style={styles.heroEmoji}>🏆</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
-          Ready to Publish!
+          Name & Review
         </Text>
         <Text style={[styles.heroSub, isDark ? styles.textMuted : styles.textMutedLight]}>
-          Review your hunt before going live
+          Choose a catchy name and confirm your hunt details before publishing
         </Text>
+      </View>
+
+      {/* Hunt Name Card with AI/Smart Suggestions */}
+      <View style={[styles.nameCard, isDark ? styles.cardDark : styles.cardLight]}>
+        <View style={styles.nameHeaderRow}>
+          <View style={styles.nameHeaderLeft}>
+            <Text style={styles.nameHeaderEmoji}>🏷️</Text>
+            <Text style={[styles.nameHeaderTitle, isDark ? styles.textWhite : styles.textBlack]}>
+              Hunt Name <Text style={styles.required}>*</Text>
+            </Text>
+          </View>
+          <Text style={[styles.charCount, isDark ? styles.textMuted : styles.textMutedLight]}>
+            {currentName.length}/50
+          </Text>
+        </View>
+
+        <Controller
+          control={control}
+          name="name"
+          rules={{
+            required: 'Hunt name is required',
+            minLength: { value: 3, message: 'Hunt name must be at least 3 characters' },
+            maxLength: { value: 50, message: 'Maximum 50 characters' },
+          }}
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View style={[styles.inputWrapper, isDark ? styles.inputWrapperDark : styles.inputWrapperLight]}>
+              <TextInput
+                style={[styles.input, isDark ? styles.textWhite : styles.textBlack]}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                placeholder="e.g. Downtown Mystery Cache"
+                placeholderTextColor={isDark ? '#555' : '#AAA'}
+                maxLength={50}
+              />
+              {value ? (
+                <TouchableOpacity onPress={() => onChange('')} style={styles.clearBtn} activeOpacity={0.7}>
+                  <Ionicons name="close-circle" size={18} color={isDark ? '#777' : '#AAA'} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )}
+        />
+        {errors.name && (
+          <Text style={styles.error}>{(errors.name.message as string)}</Text>
+        )}
+
+        {/* Suggestions Header */}
+        <View style={styles.suggestionsHeader}>
+          <View style={styles.suggestionsTitleRow}>
+            <Ionicons name="sparkles" size={15} color="#FF6B35" />
+            <Text style={[styles.suggestionsTitle, isDark ? styles.textWhite : styles.textBlack]}>
+              Suggested Names
+            </Text>
+            {placeName && (
+              <View style={[styles.geoBadge, isDark ? styles.geoBadgeDark : styles.geoBadgeLight]}>
+                <Ionicons name="location" size={11} color="#FF6B35" />
+                <Text style={styles.geoBadgeText} numberOfLines={1}>{placeName}</Text>
+              </View>
+            )}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.shuffleBtn, isDark ? styles.shuffleBtnDark : styles.shuffleBtnLight]}
+            onPress={handleShuffle}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="shuffle" size={14} color="#FF6B35" />
+            <Text style={styles.shuffleText}>Shuffle</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Suggestion Chips */}
+        <View style={styles.chipsWrap}>
+          {suggestions.map((suggestion, index) => {
+            const isSelected = currentName.trim().toLowerCase() === suggestion.trim().toLowerCase();
+            return (
+              <TouchableOpacity
+                key={`${suggestion}-${index}`}
+                style={[
+                  styles.suggestionChip,
+                  isDark ? styles.chipDark : styles.chipLight,
+                  isSelected && styles.suggestionChipActive,
+                ]}
+                onPress={() => handleSelectSuggestion(suggestion)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.chipEmoji}>{isSelected ? '✓' : '💡'}</Text>
+                <Text
+                  style={[
+                    styles.chipText,
+                    isSelected ? styles.chipTextActive : (isDark ? styles.textWhite : styles.textBlack),
+                  ]}
+                  numberOfLines={1}
+                >
+                  {suggestion}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       {/* Main Review Card */}
@@ -55,11 +207,11 @@ export function StepReview({ formData }: StepReviewProps) {
           </View>
         )}
 
-        {/* Hunt Name */}
+        {/* Live Hunt Name Preview */}
         <View style={styles.row}>
           <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight]}>Hunt Name</Text>
           <Text style={[styles.rowValue, isDark ? styles.textWhite : styles.textBlack]} numberOfLines={2}>
-            {formData.name}
+            {currentName || 'Untitled Hunt'}
           </Text>
         </View>
 
@@ -228,10 +380,177 @@ export function StepReview({ formData }: StepReviewProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  heroSection: { alignItems: 'center', marginBottom: 24, paddingTop: 8 },
-  heroEmoji: { fontSize: 48, marginBottom: 12 },
-  heroTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 6 },
+  heroSection: { alignItems: 'center', marginBottom: 20, paddingTop: 4 },
+  heroEmoji: { fontSize: 44, marginBottom: 10 },
+  heroTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 4 },
   heroSub: { fontSize: 13, textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
+  // Name & Suggestions Card
+  nameCard: {
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1.5,
+    marginBottom: 16,
+    borderColor: '#FF6B3533',
+  },
+  nameHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  nameHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  nameHeaderEmoji: {
+    fontSize: 16,
+  },
+  nameHeaderTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  charCount: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  required: {
+    color: '#FF3B30',
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 52,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+  },
+  inputWrapperDark: {
+    backgroundColor: '#1E1E1E',
+    borderColor: '#333333',
+  },
+  inputWrapperLight: {
+    backgroundColor: '#F8F8F8',
+    borderColor: '#E0E0E0',
+  },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  clearBtn: {
+    padding: 4,
+    marginLeft: 6,
+  },
+  error: {
+    color: '#FF3B30',
+    fontSize: 12,
+    marginTop: 6,
+    marginLeft: 4,
+  },
+  suggestionsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 10,
+  },
+  suggestionsTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    marginRight: 8,
+  },
+  suggestionsTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  geoBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 1,
+    maxWidth: 120,
+  },
+  geoBadgeDark: {
+    backgroundColor: '#FF6B3514',
+    borderColor: '#FF6B3533',
+  },
+  geoBadgeLight: {
+    backgroundColor: '#FF6B3510',
+    borderColor: '#FF6B352A',
+  },
+  geoBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#FF6B35',
+  },
+  shuffleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  shuffleBtnDark: {
+    backgroundColor: '#242424',
+    borderColor: '#333333',
+  },
+  shuffleBtnLight: {
+    backgroundColor: '#F0F0F0',
+    borderColor: '#E2E2E2',
+  },
+  shuffleText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FF6B35',
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  suggestionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 6,
+    maxWidth: '100%',
+  },
+  chipDark: {
+    backgroundColor: '#1E1E1E',
+    borderColor: '#2E2E2E',
+  },
+  chipLight: {
+    backgroundColor: '#F5F5F5',
+    borderColor: '#E8E8E8',
+  },
+  suggestionChipActive: {
+    borderColor: '#FF6B35',
+    backgroundColor: '#FF6B351F',
+  },
+  chipEmoji: {
+    fontSize: 12,
+    color: '#FF6B35',
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  chipTextActive: {
+    color: '#FF6B35',
+    fontWeight: '700',
+  },
+  // Main Review Card
   reviewCard: { borderRadius: 20, padding: 20, borderWidth: 1, marginBottom: 16 },
   cardDark: { backgroundColor: '#161616', borderColor: '#222222' },
   cardLight: {

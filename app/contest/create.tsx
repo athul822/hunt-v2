@@ -82,9 +82,9 @@ export default function CreateContestScreen() {
   const isStepValid = (): boolean => {
     switch (currentKey) {
       case 'basics': {
-        const name = watch('name') || '';
         const maxP = watch('maxParticipants') || 0;
-        return name.trim().length >= 3 && maxP >= 2;
+        const gt = watch('game_type');
+        return maxP >= 2 && !!gt;
       }
       case 'location': {
         const lat = watch('latitude');
@@ -108,8 +108,10 @@ export default function CreateContestScreen() {
           return !!watch('arAnchorImageUri') && (watch('arText') || '').trim().length >= 3 && !!watch('arVerified');
         }
       }
-      case 'review':
-        return true;
+      case 'review': {
+        const name = watch('name') || '';
+        return name.trim().length >= 3;
+      }
       default:
         return false;
     }
@@ -119,7 +121,7 @@ export default function CreateContestScreen() {
   const handleNext = async () => {
     switch (currentKey) {
       case 'basics': {
-        const isValid = await trigger(['name', 'game_type', 'maxParticipants']);
+        const isValid = await trigger(['game_type', 'maxParticipants']);
         if (isValid) setCurrentStep((p) => p + 1);
         break;
       }
@@ -211,7 +213,15 @@ export default function CreateContestScreen() {
       case 'clue':
         return <StepClue control={control} errors={errors} setValue={setValue} watch={watch} />;
       case 'review':
-        return <StepReview formData={formValues as any} />;
+        return (
+          <StepReview
+            formData={formValues as any}
+            control={control}
+            errors={errors}
+            setValue={setValue}
+            watch={watch}
+          />
+        );
       default:
         return null;
     }
