@@ -70,7 +70,6 @@ export function StepTreasurePhoto({ setValue, watch, errors }: StepTreasurePhoto
     <View style={styles.container}>
       {/* Hero Header */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>📸</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Treasure Spot Photo
         </Text>
@@ -199,12 +198,8 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
     paddingTop: 4,
-  },
-  heroEmoji: {
-    fontSize: 44,
-    marginBottom: 10,
   },
   heroTitle: {
     fontSize: 22,

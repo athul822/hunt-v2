@@ -123,7 +123,6 @@ export function StepValidation({ control, errors, setValue, watch }: StepValidat
     <View style={styles.container}>
       {/* Hero Section */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>🔐</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Treasure Verification
         </Text>
@@ -501,12 +500,8 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 24,
-    paddingTop: 8,
-  },
-  heroEmoji: {
-    fontSize: 48,
-    marginBottom: 12,
+    marginBottom: 18,
+    paddingTop: 4,
   },
   heroTitle: {
     fontSize: 22,

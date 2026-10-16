@@ -293,25 +293,37 @@ export default function CreateContestScreen() {
                   isCompleted ? styles.stepLineActive : (isDark ? styles.stepLineDark : styles.stepLineLight),
                 ]} />
               )}
-              <View style={styles.stepDot}>
+              <TouchableOpacity
+                style={styles.stepDot}
+                activeOpacity={0.7}
+                disabled={index >= currentStep}
+                onPress={() => setCurrentStep(index)}
+              >
                 <View style={[
                   styles.dot,
-                  isActive && styles.dotActive,
-                  isCompleted && styles.dotCompleted,
-                  !isActive && !isCompleted && (isDark ? styles.dotDark : styles.dotLight),
+                  isActive && (isDark ? styles.dotActiveDark : styles.dotActiveLight),
+                  isCompleted && (isDark ? styles.dotCompletedDark : styles.dotCompletedLight),
+                  !isActive && !isCompleted && (isDark ? styles.dotInactiveDark : styles.dotInactiveLight),
                 ]}>
-                  {isCompleted
-                    ? <Ionicons name="checkmark" size={14} color="#FFF" />
-                    : <Text style={[styles.dotText, isActive ? { color: '#FFF' } : { color: isDark ? '#666' : '#AAA' }]}>{index + 1}</Text>
-                  }
+                  <Text style={[
+                    styles.dotEmoji,
+                    !isActive && !isCompleted && styles.dotEmojiInactive,
+                  ]}>
+                    {step.emoji}
+                  </Text>
+                  {isCompleted && (
+                    <View style={[styles.completedBadge, isDark ? styles.badgeBorderDark : styles.badgeBorderLight]}>
+                      <Ionicons name="checkmark" size={7} color="#FFF" />
+                    </View>
+                  )}
                 </View>
                 <Text style={[
                   styles.stepLabel,
-                  isActive ? styles.stepLabelActive : (isDark ? styles.stepLabelMuted : styles.stepLabelMutedLight),
+                  isActive ? styles.stepLabelActive : isCompleted ? (isDark ? styles.stepLabelDoneDark : styles.stepLabelDoneLight) : (isDark ? styles.stepLabelMuted : styles.stepLabelMutedLight),
                 ]}>
                   {step.label}
                 </Text>
-              </View>
+              </TouchableOpacity>
             </React.Fragment>
           );
         })}
@@ -371,22 +383,30 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   topBarTitle: { fontSize: 17, fontWeight: 'bold' },
-  stepIndicator: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 16 },
-  stepDot: { alignItems: 'center', gap: 6 },
-  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  dotActive: { backgroundColor: '#FF6B35' },
-  dotCompleted: { backgroundColor: '#34C759' },
-  dotDark: { backgroundColor: '#1E1E1E', borderWidth: 1, borderColor: '#333' },
-  dotLight: { backgroundColor: '#F0F0F0', borderWidth: 1, borderColor: '#DDD' },
-  dotText: { fontSize: 13, fontWeight: 'bold' },
-  stepLine: { flex: 1, height: 2, marginTop: 14, marginHorizontal: 4, borderRadius: 1 },
+  stepIndicator: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 14 },
+  stepDot: { alignItems: 'center', gap: 5 },
+  dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  dotActiveDark: { backgroundColor: 'rgba(255, 107, 53, 0.20)', borderWidth: 2, borderColor: '#FF6B35' },
+  dotActiveLight: { backgroundColor: 'rgba(255, 107, 53, 0.12)', borderWidth: 2, borderColor: '#FF6B35' },
+  dotCompletedDark: { backgroundColor: 'rgba(52, 199, 89, 0.18)', borderWidth: 1.5, borderColor: '#34C759' },
+  dotCompletedLight: { backgroundColor: 'rgba(52, 199, 89, 0.12)', borderWidth: 1.5, borderColor: '#34C759' },
+  dotInactiveDark: { backgroundColor: '#1E1E1E', borderWidth: 1, borderColor: '#2E2E2E' },
+  dotInactiveLight: { backgroundColor: '#F0F0F0', borderWidth: 1, borderColor: '#E0E0E0' },
+  dotEmoji: { fontSize: 15 },
+  dotEmojiInactive: { opacity: 0.4 },
+  completedBadge: { position: 'absolute', bottom: -2, right: -2, width: 13, height: 13, borderRadius: 6.5, backgroundColor: '#34C759', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  badgeBorderDark: { borderColor: '#0F0F0F' },
+  badgeBorderLight: { borderColor: '#FAFAF8' },
+  stepLine: { flex: 1, height: 2, marginTop: 15, marginHorizontal: 3, borderRadius: 1 },
   stepLineActive: { backgroundColor: '#34C759' },
-  stepLineDark: { backgroundColor: '#333' },
-  stepLineLight: { backgroundColor: '#DDD' },
+  stepLineDark: { backgroundColor: '#2A2A2A' },
+  stepLineLight: { backgroundColor: '#E0E0E0' },
   stepLabel: { fontSize: 9, fontWeight: '600' },
-  stepLabelActive: { color: '#FF6B35' },
-  stepLabelMuted: { color: '#666' },
-  stepLabelMutedLight: { color: '#AAA' },
+  stepLabelActive: { color: '#FF6B35', fontWeight: '700' },
+  stepLabelDoneDark: { color: '#34C759' },
+  stepLabelDoneLight: { color: '#28A745' },
+  stepLabelMuted: { color: '#555555' },
+  stepLabelMutedLight: { color: '#999999' },
   scrollContent: { paddingHorizontal: 20, paddingTop: 8 },
   bottomBar: { flexDirection: 'row', paddingHorizontal: 20, paddingTop: 14, gap: 12, borderTopWidth: 1 },
   bottomBarDark: { backgroundColor: '#161616', borderTopColor: '#222' },

@@ -194,7 +194,6 @@ export function StepLocation({ control, errors, setValue, watch }: StepLocationP
   return (
     <View style={styles.container}>
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>📍</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Location
         </Text>
@@ -438,12 +437,8 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 28,
-    paddingTop: 8,
-  },
-  heroEmoji: {
-    fontSize: 48,
-    marginBottom: 12,
+    marginBottom: 16,
+    paddingTop: 4,
   },
   heroTitle: {
     fontSize: 22,

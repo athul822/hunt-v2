@@ -93,7 +93,6 @@ export function StepClue({ control, errors, setValue, watch }: StepClueProps) {
     <View style={styles.container}>
       {/* Hero Section */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>🔑</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Hunters' Clues
         </Text>
@@ -539,12 +538,8 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 18,
     paddingTop: 4,
-  },
-  heroEmoji: {
-    fontSize: 44,
-    marginBottom: 10,
   },
   heroTitle: {
     fontSize: 22,

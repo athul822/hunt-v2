@@ -88,7 +88,6 @@ export function StepReview({ formData, control, errors, setValue, watch }: StepR
     <View style={styles.container}>
       {/* Hero */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>🏆</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Name & Review
         </Text>
@@ -380,8 +379,7 @@ export function StepReview({ formData, control, errors, setValue, watch }: StepR
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  heroSection: { alignItems: 'center', marginBottom: 20, paddingTop: 4 },
-  heroEmoji: { fontSize: 44, marginBottom: 10 },
+  heroSection: { alignItems: 'center', marginBottom: 16, paddingTop: 4 },
   heroTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 4 },
   heroSub: { fontSize: 13, textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
   // Name & Suggestions Card

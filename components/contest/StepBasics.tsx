@@ -21,9 +21,8 @@ export function StepBasics({ control, errors }: StepBasicsProps) {
 
   return (
     <View style={styles.container}>
-      {/* Hero Emoji */}
+      {/* Hero Header */}
       <View style={styles.heroSection}>
-        <Text style={styles.heroEmoji}>🎯</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Hunt Setup
         </Text>
@@ -109,12 +108,8 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 28,
-    paddingTop: 8,
-  },
-  heroEmoji: {
-    fontSize: 48,
-    marginBottom: 12,
+    marginBottom: 18,
+    paddingTop: 4,
   },
   heroTitle: {
     fontSize: 22,

@@ -110,7 +110,6 @@ export function StepCheckpoints({ setValue, watch }: StepCheckpointsProps) {
     <View style={styles.container}>
       {/* Hero */}
       <View style={styles.hero}>
-        <Text style={styles.heroEmoji}>🗺️</Text>
         <Text style={[styles.heroTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Build Checkpoint Trail
         </Text>
@@ -435,8 +434,7 @@ function CheckpointCard({ cp, idx, total, isDark, onUpdate, onMoveUp, onMoveDown
 // ── styles ─────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  hero: { alignItems: 'center', marginBottom: 24, paddingTop: 8 },
-  heroEmoji: { fontSize: 48, marginBottom: 12 },
+  hero: { alignItems: 'center', marginBottom: 18, paddingTop: 4 },
   heroTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 6 },
   heroSub: { fontSize: 13, textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
   section: { marginBottom: 24 },
