@@ -21,6 +21,7 @@ import { StepLocation } from '@/components/contest/StepLocation';
 import { StepTreasurePhoto } from '@/components/contest/StepTreasurePhoto';
 import { StepCheckpoints } from '@/components/contest/StepCheckpoints';
 import { StepClue } from '@/components/contest/StepClue';
+import { StepValidation } from '@/components/contest/StepValidation';
 import { StepReview } from '@/components/contest/StepReview';
 import { ContestFormData } from '@/types/contest';
 import { useAuthStore } from '@/stores/authStore';
@@ -37,7 +38,8 @@ function buildSteps(gameType: 'direct' | 'checkpoint') {
     base.push({ key: 'checkpoints', label: 'Points', emoji: '🗺️' });
   }
   base.push(
-    { key: 'clue', label: 'Clue', emoji: '🔑' },
+    { key: 'clue', label: 'Clues', emoji: '🔑' },
+    { key: 'validation', label: 'Verify', emoji: '🔐' },
     { key: 'review', label: 'Review', emoji: '🏆' },
   );
   return base;
@@ -103,7 +105,9 @@ export default function CreateContestScreen() {
       }
       case 'clue': {
         const clue = watch('clue') || '';
-        if (clue.trim().length < 10) return false;
+        return clue.trim().length >= 10;
+      }
+      case 'validation': {
         const vType = watch('validationType') || 'code';
         if (vType === 'code') {
           const code = watch('secretCode') || '';
@@ -166,16 +170,29 @@ export default function CreateContestScreen() {
         break;
       }
       case 'clue': {
+        const isValid = await trigger(['clue']);
+        if (isValid) setCurrentStep((p) => p + 1);
+        break;
+      }
+      case 'validation': {
         const vType = watch('validationType') || 'code';
         let fieldsToValidate: (keyof ContestFormData)[];
         if (vType === 'code') {
-          fieldsToValidate = ['clue', 'secretCode', 'secretCodeConfirm'];
+          fieldsToValidate = ['secretCode', 'secretCodeConfirm'];
         } else {
-          fieldsToValidate = ['clue', 'arText'];
-          if (!watch('arAnchorImageUri')) { setError('arAnchorImageUri', { type: 'required', message: 'AR Target Photo is required' }); return; }
-          else clearErrors('arAnchorImageUri');
-          if (!watch('arVerified')) { setError('arAnchorImageUri', { type: 'required', message: 'You must scan and verify the Target Photo first' }); return; }
-          else clearErrors('arAnchorImageUri');
+          fieldsToValidate = ['arText'];
+          if (!watch('arAnchorImageUri')) {
+            setError('arAnchorImageUri', { type: 'required', message: 'AR Target Photo is required' });
+            return;
+          } else {
+            clearErrors('arAnchorImageUri');
+          }
+          if (!watch('arVerified')) {
+            setError('arAnchorImageUri', { type: 'required', message: 'You must scan and verify the Target Photo first' });
+            return;
+          } else {
+            clearErrors('arAnchorImageUri');
+          }
         }
         const isValid = await trigger(fieldsToValidate);
         if (isValid) setCurrentStep((p) => p + 1);
@@ -228,6 +245,8 @@ export default function CreateContestScreen() {
         return <StepCheckpoints control={control} errors={errors} setValue={setValue} watch={watch} />;
       case 'clue':
         return <StepClue control={control} errors={errors} setValue={setValue} watch={watch} />;
+      case 'validation':
+        return <StepValidation control={control} errors={errors} setValue={setValue} watch={watch} />;
       case 'review':
         return (
           <StepReview
