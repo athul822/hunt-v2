@@ -18,6 +18,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useAuthStore } from '@/stores/authStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Header } from '@/components/Header';
+import { AvatarWheelPicker } from '@/components/AvatarWheelPicker';
 
 // Predefined 2D avatars (adventure/explorer themed emojis)
 const PREDEFINED_AVATARS = [
@@ -122,37 +123,22 @@ export default function ProfileScreen() {
           <View style={styles.avatarSection}>
             {isEditing ? (
               <View style={styles.horizontalSelectorContainer}>
-                <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack, { textAlign: 'center', marginBottom: 12 }]}>
+                <Text style={[styles.fieldLabel, isDark ? styles.textWhite : styles.textBlack, { textAlign: 'center', marginBottom: 4 }]}>
                   Swipe & Select Your Explorer Avatar
                 </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.avatarScrollContent}
-                  style={styles.avatarScrollView}
-                >
-                  {PREDEFINED_AVATARS.map((avatar) => {
-                    const isSelected = selectedAvatar === avatar;
-                    return (
-                      <TouchableOpacity
-                        key={avatar}
-                        style={[
-                          styles.avatarCircle,
-                          isSelected ? styles.avatarCircleSelected : styles.avatarCircleUnselected,
-                          isSelected 
-                            ? {} 
-                            : (isDark ? styles.circleDark : styles.circleLight)
-                        ]}
-                        onPress={() => setSelectedAvatar(avatar)}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={isSelected ? styles.avatarEmojiSelected : styles.avatarEmojiUnselected}>
-                          {avatar}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+
+                <AvatarWheelPicker
+                  avatars={PREDEFINED_AVATARS}
+                  selectedAvatar={selectedAvatar}
+                  onSelectAvatar={setSelectedAvatar}
+                  isDark={isDark}
+                />
+
+                <View style={[styles.selectedPill, isDark ? styles.selectedPillDark : styles.selectedPillLight]}>
+                  <Text style={[styles.selectedPillText, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+                    Selected Avatar: <Text style={styles.selectedPillHighlight}>{selectedAvatar}</Text>
+                  </Text>
+                </View>
               </View>
             ) : (
               /* VIEW MODE AVATAR */
@@ -357,47 +343,31 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  avatarScrollView: {
-    width: '100%',
-    height: 100,
-  },
-  avatarScrollContent: {
+  selectedPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-  },
-  avatarCircle: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: 8,
-  },
-  avatarCircleSelected: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    borderWidth: 3,
-    borderColor: '#FF6B35',
-    backgroundColor: '#FF6B351F',
-  },
-  avatarCircleUnselected: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginTop: 6,
     borderWidth: 1,
-    opacity: 0.6,
   },
-  circleDark: {
-    borderColor: '#333333',
+  selectedPillDark: {
     backgroundColor: '#1E1E1E',
+    borderColor: '#2A2A2A',
   },
-  circleLight: {
+  selectedPillLight: {
+    backgroundColor: '#F5F5F3',
     borderColor: '#E5E5E5',
-    backgroundColor: '#FAFAF8',
   },
-  avatarEmojiSelected: {
-    fontSize: 40,
+  selectedPillText: {
+    fontSize: 13,
+    fontWeight: '500',
   },
-  avatarEmojiUnselected: {
-    fontSize: 24,
+  selectedPillHighlight: {
+    fontSize: 16,
+    color: '#FF6B35',
+    fontWeight: 'bold',
   },
   profileDetails: {
     alignItems: 'center',

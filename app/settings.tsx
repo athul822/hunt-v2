@@ -1,75 +1,101 @@
-import { Host, List, ListItem, Switch } from "@expo/ui";
-import { StatusBar } from "expo-status-bar";
-import { useSettings } from "@/contexts/SettingsContext";
-import { useAuthStore } from "@/stores/authStore";
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView } from "react-native";
+import React from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useSettings } from '@/contexts/SettingsContext';
+import { useAuthStore } from '@/stores/authStore';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+  ScrollView,
+  Switch,
+  useColorScheme,
+} from 'react-native';
 
 export default function Settings() {
-  const { occlusionEnabled, setOcclusionEnabled, occlusionSupported } =
-    useSettings();
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
+
+  const { occlusionEnabled, setOcclusionEnabled, occlusionSupported } = useSettings();
   const { user, profile, signOut } = useAuthStore();
 
   const occlusionUnsupported = occlusionSupported === false;
 
   const handleSignOut = () => {
     Alert.alert(
-      "Sign Out",
-      "Are you sure you want to sign out?",
+      'Sign Out',
+      'Are you sure you want to sign out?',
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign Out", style: "destructive", onPress: () => signOut() }
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
       ]
     );
   };
 
   return (
     <>
-      <StatusBar style="auto" />
-      <Host style={{ flex: 1 }} useViewportSizeMeasurement>
-        <ScrollView style={styles.container}>
-          {profile && (
-            <View style={styles.profileSection}>
-              <View style={styles.avatar}>
-                <Text style={[styles.avatarText, profile.avatar_url ? { fontSize: 44 } : null]}>
-                  {profile.avatar_url || (profile.display_name ? profile.display_name[0].toUpperCase() : "?")}
-                </Text>
-              </View>
-              <Text style={styles.displayName}>{profile.display_name || "Explorer"}</Text>
-              <Text style={styles.username}>@{profile.username}</Text>
-              <Text style={styles.email}>{user?.email}</Text>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <ScrollView
+        style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}
+        contentContainerStyle={styles.contentContainer}
+      >
+        {/* User Profile Card */}
+        {profile && (
+          <View style={[styles.profileSection, isDark ? styles.cardDark : styles.cardLight]}>
+            <View style={styles.avatar}>
+              <Text style={[styles.avatarText, profile.avatar_url ? { fontSize: 38 } : null]}>
+                {profile.avatar_url || (profile.display_name ? profile.display_name[0].toUpperCase() : '?')}
+              </Text>
             </View>
-          )}
-
-          <View style={styles.sectionHeaderContainer}>
-            <Text style={styles.sectionHeader}>AR SETTINGS</Text>
+            <Text style={[styles.displayName, isDark ? styles.textWhite : styles.textBlack]}>
+              {profile.display_name || 'Explorer'}
+            </Text>
+            <Text style={styles.username}>@{profile.username}</Text>
+            {user?.email ? (
+              <Text style={[styles.email, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+                {user.email}
+              </Text>
+            ) : null}
           </View>
+        )}
 
-          <List>
-            <ListItem
-              supportingText={
-                occlusionUnsupported
-                  ? "Depth-based occlusion is not supported on this device"
-                  : "Enable depth-based occlusion for AR objects"
-              }
-              trailing={
-                <Switch
-                  value={occlusionEnabled}
-                  onValueChange={setOcclusionEnabled}
-                  disabled={occlusionUnsupported}
-                />
-              }
-            >
-              Occlusion
-            </ListItem>
-          </List>
+        {/* AR Settings Section */}
+        <View style={styles.sectionHeaderContainer}>
+          <Text style={[styles.sectionHeader, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+            AR SETTINGS
+          </Text>
+        </View>
 
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
-              <Text style={styles.signOutButtonText}>Sign Out</Text>
-            </TouchableOpacity>
+        <View style={[styles.settingCard, isDark ? styles.cardDark : styles.cardLight]}>
+          <View style={styles.settingRow}>
+            <View style={styles.settingTextContainer}>
+              <Text style={[styles.settingTitle, isDark ? styles.textWhite : styles.textBlack]}>
+                Depth Occlusion
+              </Text>
+              <Text style={[styles.settingSubtitle, isDark ? styles.textMutedDark : styles.textMutedLight]}>
+                {occlusionUnsupported
+                  ? 'Depth-based occlusion is not supported on this device'
+                  : 'Enable depth-based occlusion for AR objects'}
+              </Text>
+            </View>
+            <Switch
+              value={occlusionEnabled}
+              onValueChange={setOcclusionEnabled}
+              disabled={occlusionUnsupported}
+              trackColor={{ false: isDark ? '#3A3A3C' : '#D1D1D6', true: '#FF6B35' }}
+              thumbColor={occlusionEnabled ? '#FFFFFF' : '#F4F3F4'}
+            />
           </View>
-        </ScrollView>
-      </Host>
+        </View>
+
+        {/* Sign Out Button */}
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut} activeOpacity={0.8}>
+            <Text style={styles.signOutButtonText}>Sign Out</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </>
   );
 }
@@ -78,74 +104,129 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  contentContainer: {
+    paddingBottom: 40,
+  },
+  bgDark: {
+    backgroundColor: '#0F0F0F',
+  },
+  bgLight: {
+    backgroundColor: '#F2F2F7',
+  },
   profileSection: {
-    alignItems: "center",
-    paddingVertical: 32,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
-    backgroundColor: "#F9F9F9",
+    alignItems: 'center',
+    paddingVertical: 28,
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  cardDark: {
+    backgroundColor: '#161616',
+    borderColor: '#222222',
+  },
+  cardLight: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E5E5EA',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "#FF6B35",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#FF6B35',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
   },
   avatarText: {
     fontSize: 32,
-    fontWeight: "bold",
-    color: "#FFFFFF",
+    fontWeight: 'bold',
+    color: '#FFFFFF',
   },
   displayName: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#1C1C1E",
+    fontSize: 19,
+    fontWeight: 'bold',
   },
   username: {
     fontSize: 14,
-    color: "#FF6B35",
+    color: '#FF6B35',
     marginTop: 2,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   email: {
     fontSize: 12,
-    color: "#8E8E93",
     marginTop: 4,
   },
   sectionHeaderContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 8,
   },
   sectionHeader: {
     fontSize: 12,
-    fontWeight: "bold",
-    color: "#8E8E93",
+    fontWeight: 'bold',
     letterSpacing: 0.5,
+  },
+  settingCard: {
+    marginHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+  },
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  settingTextContainer: {
+    flex: 1,
+    marginRight: 12,
+  },
+  settingTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  settingSubtitle: {
+    fontSize: 12.5,
+    lineHeight: 17,
   },
   buttonContainer: {
     paddingHorizontal: 16,
-    marginTop: 48,
-    marginBottom: 40,
+    marginTop: 36,
   },
   signOutButton: {
     height: 50,
-    backgroundColor: "#FF3B30",
+    backgroundColor: '#FF3B30',
     borderRadius: 25,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#FF3B30",
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#FF3B30',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.25,
     shadowRadius: 4,
-    elevation: 2,
+    elevation: 3,
   },
   signOutButtonText: {
     fontSize: 16,
-    fontWeight: "bold",
-    color: "#FFFFFF",
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  textWhite: {
+    color: '#FFFFFF',
+  },
+  textBlack: {
+    color: '#1A1A1A',
+  },
+  textMutedDark: {
+    color: '#8E8E93',
+  },
+  textMutedLight: {
+    color: '#666666',
   },
 });
