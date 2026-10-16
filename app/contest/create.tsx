@@ -361,7 +361,7 @@ export default function CreateContestScreen() {
           activeOpacity={0.8}
           disabled={!isStepValid()}
         >
-          <Text style={styles.btnPrimText}>{isLastStep ? '🚀 Publish Hunt' : 'Continue'}</Text>
+          <Text style={styles.btnPrimText}>{isLastStep ? 'Publish Hunt' : 'Continue'}</Text>
           {!isLastStep && <Ionicons name="chevron-forward" size={18} color="#FFF" />}
         </TouchableOpacity>
       </View>
