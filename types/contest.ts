@@ -52,19 +52,70 @@ export interface ContestFormData {
   proximityClues?: ProximityClue[];
 }
 
+export type DifficultyLevel = 'easy' | 'medium' | 'hard';
+
+export const DIFFICULTY_CONFIG = {
+  easy: {
+    key: 'easy' as const,
+    label: 'Easy',
+    stars: 1,
+    color: '#34C759',
+    emoji: '🟢',
+    description: 'Direct objectives with standard verification.',
+  },
+  medium: {
+    key: 'medium' as const,
+    label: 'Medium',
+    stars: 2,
+    color: '#FF9500',
+    emoji: '🟠',
+    description: 'Challenging features like AR scanning or multi-waypoint routes.',
+  },
+  hard: {
+    key: 'hard' as const,
+    label: 'Hard',
+    stars: 3,
+    color: '#FF3B30',
+    emoji: '🔴',
+    description: 'High difficulty with sequential checkpoints or advanced AR discovery.',
+  },
+} as const;
+
 /**
  * Auto-compute difficulty from the creator's choices.
  * Written to `contests.difficulty` at publish time for display purposes.
  */
-export function computeDifficulty(data: ContestFormData): 'easy' | 'medium' | 'hard' {
-  if (data.game_type === 'direct') {
-    return data.validationType === 'ar' ? 'medium' : 'easy';
+export function computeDifficulty(data: Partial<ContestFormData>): DifficultyLevel {
+  const isDirect = (data.game_type || 'direct') === 'direct';
+  const radius = data.radius ?? 500;
+
+  if (isDirect) {
+    const isAr = data.validationType === 'ar';
+    // AR verification over large search radius is hard
+    if (isAr && radius >= 1500) {
+      return 'hard';
+    }
+    // AR verification or wide 2km+ area is medium
+    if (isAr || radius >= 2000) {
+      return 'medium';
+    }
+    return 'easy';
   }
+
   // checkpoint mode
   const cpCount = data.checkpoints?.length ?? 0;
   const hasArCheckpoint = data.checkpoints?.some((cp) => cp.verificationType === 'ar') ?? false;
-  if (data.checkpointOrder === 'sequential' && (hasArCheckpoint || cpCount >= 4)) {
+  const isSequential = (data.checkpointOrder ?? 'sequential') === 'sequential';
+
+  if (isSequential && (hasArCheckpoint || cpCount >= 4)) {
     return 'hard';
+  }
+  if (hasArCheckpoint && cpCount >= 3) {
+    return 'hard';
+  }
+  if (cpCount <= 2 && !hasArCheckpoint && data.checkpointOrder === 'any') {
+    return 'easy';
   }
   return 'medium';
 }
+

@@ -12,6 +12,7 @@ import { Controller, Control, FieldErrors } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 import { ContestFormData, Checkpoint, computeDifficulty } from '@/types/contest';
 import { generateHuntSuggestions, fetchPlaceName } from '@/lib/huntSuggestions';
+import { DifficultyBadge } from './DifficultyBadge';
 
 interface StepReviewProps {
   formData: Partial<ContestFormData>;
@@ -230,12 +231,9 @@ export function StepReview({ formData, control, errors, setValue, watch }: StepR
         {/* Auto-computed Difficulty */}
         <View style={styles.row}>
           <Text style={[styles.rowLabel, isDark ? styles.textMuted : styles.textMutedLight]}>
-            Auto Difficulty
+            Difficulty Rating
           </Text>
-          <View style={[styles.badge, { backgroundColor: diff.color + '1A', borderColor: diff.color + '44' }]}>
-            <Text style={{ fontSize: 12 }}>{diff.emoji}</Text>
-            <Text style={[styles.badgeText, { color: diff.color }]}>{diff.label}</Text>
-          </View>
+          <DifficultyBadge difficulty={difficulty} size="sm" />
         </View>
 
         <View style={[styles.separator, isDark ? styles.sepDark : styles.sepLight]} />

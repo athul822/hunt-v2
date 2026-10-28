@@ -23,7 +23,8 @@ import { StepCheckpoints } from '@/components/contest/StepCheckpoints';
 import { StepClue } from '@/components/contest/StepClue';
 import { StepValidation } from '@/components/contest/StepValidation';
 import { StepReview } from '@/components/contest/StepReview';
-import { ContestFormData } from '@/types/contest';
+import { ContestFormData, computeDifficulty, DIFFICULTY_CONFIG } from '@/types/contest';
+import { DifficultyBadge } from '@/components/contest/DifficultyBadge';
 import { useAuthStore } from '@/stores/authStore';
 import { createContest } from '@/lib/contests';
 
@@ -50,6 +51,7 @@ export default function CreateContestScreen() {
   const isDark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const [currentStep, setCurrentStep] = useState(0);
+  const [hasProgressed, setHasProgressed] = useState(false);
   const { user } = useAuthStore();
   const [submitting, setSubmitting] = useState(false);
 
@@ -77,6 +79,27 @@ export default function CreateContestScreen() {
   const formValues = watch();
   const gameType = watch('game_type') || 'direct';
   const STEPS = buildSteps(gameType);
+
+  // ── difficulty calculation ──────────────────────────────────────────────
+  const difficulty = computeDifficulty(formValues);
+
+  const handleDifficultyPress = () => {
+    const isDifficultyDisabled = !hasProgressed && currentStep === 0;
+    if (isDifficultyDisabled) {
+      Alert.alert(
+        '🎯 Hunt Difficulty',
+        'Difficulty is currently unset.\n\nAs you choose your hunt format, search area, checkpoints, and verification method, the difficulty stars (Easy ★☆☆, Medium ★★☆, or Hard ★★★) will be calculated and updated automatically.',
+        [{ text: 'Got it' }]
+      );
+    } else {
+      const config = DIFFICULTY_CONFIG[difficulty];
+      Alert.alert(
+        `🎯 Difficulty: ${config.label} (${config.stars}/3 Stars)`,
+        `${config.description}\n\n• Easy (★☆☆): Direct navigation with code verification\n• Medium (★★☆): AR scanning, multi-waypoint route, or wider search radius\n• Hard (★★★): Sequential checkpoints, 4+ stops, or wide-area AR verification`,
+        [{ text: 'Got it' }]
+      );
+    }
+  };
 
   // ── step key → index helpers ────────────────────────────────────────────
   const currentKey = STEPS[currentStep]?.key;
@@ -131,7 +154,10 @@ export default function CreateContestScreen() {
     switch (currentKey) {
       case 'basics': {
         const isValid = await trigger(['game_type', 'maxParticipants']);
-        if (isValid) setCurrentStep((p) => p + 1);
+        if (isValid) {
+          setHasProgressed(true);
+          setCurrentStep((p) => p + 1);
+        }
         break;
       }
       case 'location': {
@@ -271,13 +297,25 @@ export default function CreateContestScreen() {
 
       {/* Top Bar */}
       <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
+        <TouchableOpacity onPress={handleBack} style={styles.backBtn} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={22} color={isDark ? '#FFFFFF' : '#1A1A1A'} />
         </TouchableOpacity>
         <Text style={[styles.topBarTitle, isDark ? styles.textWhite : styles.textBlack]}>
           Create Hunt
         </Text>
-        <View style={{ width: 36 }} />
+        <TouchableOpacity
+          onPress={handleDifficultyPress}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={`Hunt difficulty: ${!hasProgressed && currentStep === 0 ? 'Not set' : difficulty}`}
+        >
+          <DifficultyBadge
+            difficulty={difficulty}
+            disabled={!hasProgressed && currentStep === 0}
+            size="sm"
+          />
+        </TouchableOpacity>
       </View>
 
       {/* Step Indicator */}
